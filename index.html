@@ -317,8 +317,8 @@ tr:hover td{background:var(--cinza-ln)}
           <div class="fg"><label>Vara / Tribunal</label><input id="f-vara" placeholder="1ª VT de São Paulo" value="2ª VT de São Paulo/SP — TRT-2"></div>
           <div class="fg"><label>Reclamante</label><input id="f-recl" placeholder="Nome completo" value="João Carlos da Silveira"></div>
           <div class="fg"><label>Reclamada</label><input id="f-recd" placeholder="Empresa Ltda." value="Empresa Industrial Ltda."></div>
-          <div class="fg"><label>Data de admissão</label><input id="f-adm" type="date" value="2019-03-01"></div>
-          <div class="fg"><label>Data de demissão</label><input id="f-dem" type="date" value="2023-12-31"></div>
+          <div class="fg"><label>Data de admissão</label><input id="f-adm" type="date" value="2019-03-01" onchange="renderPedidosList()"></div>
+          <div class="fg"><label>Data de demissão</label><input id="f-dem" type="date" value="2023-12-31" onchange="renderPedidosList()"></div>
           <div class="fg"><label>Salário base (R$)</label><input id="f-sal" type="number" placeholder="0,00" value="3200" oninput="atualizarCalc()"></div>
           <div class="fg"><label>Jornada</label><select id="f-jorn" onchange="atualizarCalc()"><option value="220">8h/dia · 44h/sem — Divisor 220</option><option value="200">8h/dia · 40h/sem — Divisor 200</option><option value="180">6h/dia · 36h/sem — Divisor 180</option><option value="150">12x36 — Divisor 150</option></select></div>
           <div class="fg"><label>Índice de atualização</label><select id="f-indice"><option>SELIC (ADC 58/STF)</option><option>IPCA-E</option><option>TR</option></select></div>
@@ -332,7 +332,22 @@ tr:hover td{background:var(--cinza-ln)}
     <!-- Pedidos -->
     <div id="calc-pedidos" style="display:none">
       <div class="card" style="margin-bottom:14px">
-        <div class="card-title"><span class="icon">☑</span> Pedidos Deferidos em Sentença</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div class="card-title"><span class="icon">☑</span> <span id="pedidos-titulo">Pedidos Deferidos em Sentença</span></div>
+          <select id="tipo-decisao" onchange="atualizarTipoDecisao()" style="padding:6px 10px;border:1px solid var(--borda);border-radius:var(--r);font-size:12px;background:white;cursor:pointer">
+            <option value="inicial">📋 Inicial</option>
+            <option value="laudo-medico">🏥 Laudo Pericial Médico</option>
+            <option value="laudo-tecnico">⚙️ Laudo Pericial Técnico</option>
+            <option value="laudo-ergonomico">🧑‍💼 Laudo Pericial Ergonômico</option>
+            <option value="reintegracao">🔄 Reintegração</option>
+            <option value="sentenca" selected>⚖️ Sentença</option>
+            <option value="embargos">📜 Embargos</option>
+            <option value="acordao-trt">📑 Acórdão TRT</option>
+            <option value="acordao-tst">📜 Acórdão TST</option>
+            <option value="execucao">💰 Execução</option>
+            <option value="acordo">🤝 Acordo</option>
+          </select>
+        </div>
         <div id="pedidos-list"></div>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
@@ -912,23 +927,113 @@ function aba(prefixo, id, el) {
   labels.innerHTML=meses.map(m=>`<span>${m}</span>`).join('');
 })();
 
+// ── STATUS DOS PEDIDOS (seleção inline na lista) ────────────────────────────────────────
+function atualizarStatusPedido(id, novoStatus) {
+  const pedido = PEDIDOS_PADRAO.find(p => p.id === id);
+  if (pedido) {
+    pedido.status = novoStatus;
+    renderPedidosList(); // Re-renderizar para atualizar cores
+  }
+}
+
 // ── PEDIDOS LIST (aba calcular) ────────────────────────────────────────
+function atualizarTipoDecisao() {
+  const tipoSelecionado = document.getElementById('tipo-decisao').value;
+  const textos = {
+    'inicial': 'Pedidos da Ação Inicial',
+    'laudo-medico': 'Pedidos Deferidos - Laudo Pericial Médico',
+    'laudo-tecnico': 'Pedidos Deferidos - Laudo Pericial Técnico',
+    'laudo-ergonomico': 'Pedidos Deferidos - Laudo Pericial Ergonômico',
+    'reintegracao': 'Pedidos Deferidos - Reintegração',
+    'sentenca': 'Pedidos Deferidos em Sentença',
+    'embargos': 'Pedidos Deferidos em Embargos',
+    'acordao-trt': 'Pedidos Deferidos em Acórdão TRT',
+    'acordao-tst': 'Pedidos Deferidos em Acórdão TST',
+    'execucao': 'Pedidos em Execução',
+    'acordo': 'Pedidos do Acordo'
+  };
+  document.getElementById('pedidos-titulo').textContent = textos[tipoSelecionado] || 'Pedidos Deferidos';
+  STATE.processo.tipoDecisao = tipoSelecionado;
+  renderPedidosList(); // Atualizar lista para refletir mudanças
+}
+
+function obterPeríodoProcesso() {
+  // Obter datas do formulário
+  const admissao = document.getElementById('f-adm')?.value;
+  const demissao = document.getElementById('f-dem')?.value;
+  
+  if (!admissao || !demissao) return null;
+  
+  const dataAdm = new Date(admissao);
+  const dataDem = new Date(demissao);
+  
+  const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  
+  const mesAdm = meses[dataAdm.getMonth()];
+  const anoAdm = dataAdm.getFullYear();
+  const mesDem = meses[dataDem.getMonth()];
+  const anoDem = dataDem.getFullYear();
+  
+  return `${mesAdm}/${anoAdm} – ${mesDem}/${anoDem}`;
+}
+
+function obterPeriodoAteDataBase() {
+  // Para períodos até rescisão/data-base
+  const demissao = document.getElementById('f-dem')?.value;
+  
+  if (!demissao) return "Rescisão — Dez/2023";
+  
+  const dataDem = new Date(demissao);
+  const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const mesDem = meses[dataDem.getMonth()];
+  const anoDem = dataDem.getFullYear();
+  
+  return `Rescisão — ${mesDem}/${anoDem}`;
+}
+
 function renderPedidosList() {
+  const periodoCompleto = obterPeríodoProcesso() || "Jan/2021 – Dez/2023";
+  const periodoRescisao = obterPeriodoAteDataBase();
+  
   const C_verde='var(--verde)',C_azul='var(--azul-med)',C_amar='var(--amar)',C_verm='var(--verm)';
   const STATUS_CLASS={Deferido:C_verde,Reflexo:C_azul,Parcial:C_amar,Desconto:C_verm,Improcedente:C_verm};
   const STATUS_BG={Deferido:'verde',Reflexo:'azul',Parcial:'amar',Desconto:'verm',Improcedente:'verm'};
+  
   const list=document.getElementById('pedidos-list');
-  list.innerHTML=PEDIDOS_PADRAO.map(p=>`
+  list.innerHTML=PEDIDOS_PADRAO.map(p=>{
+    // Ajustar período dinamicamente
+    let periodoFinal = p.periodo;
+    if (p.periodo.includes("Dez/2023") && !p.periodo.includes("Rescisão")) {
+      periodoFinal = periodoCompleto;
+    } else if (p.periodo.includes("Rescisão")) {
+      periodoFinal = periodoRescisao;
+    }
+    
+    return `
     <div class="pedido-item">
       <input type="checkbox" class="pi-check" id="chk-${p.id}" ${p.ativo?'checked':''}
         onchange="PEDIDOS_PADRAO.find(x=>x.id==='${p.id}').ativo=this.checked">
       <div class="pi-status" style="background:${p.status==='Deferido'?'var(--verde)':p.status==='Reflexo'?'var(--azul-clr)':p.status==='Parcial'?'#e8a020':'var(--verm)'}"></div>
       <div style="flex:1">
         <div class="pi-nome">${p.nome}</div>
-        <div class="pi-meta">${p.periodo} · ${p.fundamento}</div>
+        <div class="pi-meta">${periodoFinal} · ${p.fundamento}</div>
       </div>
-      <span class="badge b-${p.status==='Deferido'?'verde':p.status==='Reflexo'?'azul':p.status==='Parcial'?'amar':'verm'}">${p.status}</span>
-    </div>`).join('');
+      <select id="status-${p.id}" value="${p.status}" onchange="atualizarStatusPedido('${p.id}', this.value)"
+        style="padding:4px 8px;border:1px solid var(--borda);border-radius:4px;font-size:12px;font-weight:600;background:white;cursor:pointer;min-width:120px;color:${p.status==='Deferido'?'var(--verde)':p.status==='Reflexo'?'var(--azul-med)':p.status==='Parcial'?'#d97706':'var(--verm)'}">
+        <option value="Deferido">✓ Deferido</option>
+        <option value="Reflexo">↻ Reflexo</option>
+        <option value="Parcial">~ Parcial</option>
+        <option value="Desconto">– Desconto</option>
+        <option value="Improcedente">✗ Improcedente</option>
+      </select>
+    </div>`
+  }).join('');
+  
+  // Definir valores após renderizar
+  PEDIDOS_PADRAO.forEach(p => {
+    const select = document.getElementById(`status-${p.id}`);
+    if (select) select.value = p.status;
+  });
 }
 
 // ── CALCULAR ──────────────────────────────────────────────────────────
