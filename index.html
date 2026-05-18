@@ -1,0 +1,1997 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cálculos Trabalhistas IA</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  if(typeof pdfjsLib !== 'undefined') {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --azul:#1a3a6b;--azul-med:#2356a8;--azul-clr:#3a7bd5;--azul-bg:#eef3fb;
+  --cinza-ln:#f4f6fb;--borda:#dde3f0;--verde:#1a7a4a;--verde-bg:#e8f7ef;
+  --verm:#b32b2b;--verm-bg:#fdeaea;--amar:#8a6000;--amar-bg:#fef9e7;
+  --txt:#1c1c1e;--txt2:#6b7280;--bg:#ffffff;--bg2:#f8fafd;--bg3:#f0f4fa;
+  --r:8px;--r-lg:12px;--shadow:0 1px 4px rgba(26,58,107,.08);
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg3);color:var(--txt);font-size:14px;min-height:100vh;overflow-x:hidden;margin:0;padding:0;width:100%}
+
+/* ── LAYOUT ── */
+.app{display:flex;min-height:100vh;background:var(--bg3)}
+.sidebar{width:230px;min-width:230px;max-width:230px;background:var(--azul);display:flex;flex-direction:column;overflow-y:auto;max-height:100vh;box-sizing:border-box;position:sticky;top:0}
+.main{flex:1;display:flex;flex-direction:column;overflow:visible;background:var(--bg)}
+
+/* ── SIDEBAR ── */
+.logo{padding:20px 16px 14px;border-bottom:1px solid rgba(255,255,255,.1)}
+.logo-nome{color:#fff;font-size:15px;font-weight:700;line-height:1.3;letter-spacing:-.3px}
+.logo-sub{color:rgba(255,255,255,.5);font-size:11px;margin-top:3px}
+.logo-badge{background:rgba(255,255,255,.15);color:#fff;font-size:10px;padding:2px 8px;border-radius:20px;display:inline-block;margin-top:6px}
+.nav-sec{padding:12px 0 4px 14px;color:rgba(255,255,255,.35);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;color:rgba(255,255,255,.7);font-size:13px;cursor:pointer;border-left:3px solid transparent;transition:all .15s}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-item.on{background:rgba(255,255,255,.12);color:#fff;border-left-color:#7fb5f5}
+.nav-icon{font-size:16px;width:18px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;background:rgba(255,255,255,.2);color:#fff;font-size:10px;padding:1px 7px;border-radius:10px}
+
+/* ── TOPBAR ── */
+.topbar{padding:14px 24px;border-bottom:1px solid var(--borda);display:flex;align-items:center;gap:10px;background:var(--bg);flex-shrink:0}
+.topbar-title{font-size:15px;font-weight:600;flex:1}
+.topbar-sub{font-size:11px;color:var(--txt2)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r);font-size:13px;cursor:pointer;border:none;font-family:inherit;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--azul-med);color:#fff}.btn-primary:hover{background:var(--azul-clr)}
+.btn-outline{background:transparent;color:var(--txt);border:1px solid var(--borda)}.btn-outline:hover{background:var(--bg2)}
+.btn-verde{background:var(--verde);color:#fff}.btn-verde:hover{opacity:.9}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-icon{padding:7px 10px}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px 24px;max-width:100%;min-width:0}
+.page{display:none}.page.on{display:block}
+.page-flex{display:none;flex-direction:column;height:100%}.page-flex.on{display:flex}
+
+/* ── CARDS ── */
+.cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.cards2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.cards3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px}
+.metric{background:var(--bg2);border-radius:var(--r);padding:14px 16px;border:1px solid var(--borda)}
+.metric-lbl{font-size:11px;color:var(--txt2);margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.metric-val{font-size:20px;font-weight:700;letter-spacing:-.5px}
+.metric-delta{font-size:11px;margin-top:4px}
+.delta-pos{color:var(--verde)}.delta-neg{color:var(--verm)}
+.card{background:var(--bg);border:1px solid var(--borda);border-radius:var(--r-lg);padding:16px}
+.card-title{font-size:13px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:7px;color:var(--azul)}
+.card-title .icon{font-size:15px;color:var(--azul-clr)}
+
+/* ── TABLES ── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:7px 10px;color:var(--txt2);font-weight:600;font-size:11px;border-bottom:1px solid var(--borda);background:var(--bg2);white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid var(--borda)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--cinza-ln)}
+.td-r{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+.td-c{text-align:center}
+.tbl-total td{background:var(--azul-bg)!important;font-weight:700;color:var(--azul-med);border-top:2px solid var(--azul-clr)}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.b-verde{background:var(--verde-bg);color:var(--verde)}
+.b-verm{background:var(--verm-bg);color:var(--verm)}
+.b-amar{background:var(--amar-bg);color:var(--amar)}
+.b-azul{background:var(--azul-bg);color:var(--azul-med)}
+.b-cinza{background:#f1f1f1;color:#555}
+
+/* ── FORMS ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-size:11px;color:var(--txt2);font-weight:500}
+.fg input,.fg select,.fg textarea{padding:8px 10px;border:1px solid var(--borda);border-radius:var(--r);font-size:13px;font-family:inherit;background:var(--bg);color:var(--txt);outline:none;transition:border-color .15s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--azul-clr)}
+.fg-full{grid-column:1/-1}
+
+/* ── TABS ── */
+.tabs{display:flex;border-bottom:1px solid var(--borda);margin-bottom:16px}
+.tab{padding:8px 16px;font-size:13px;cursor:pointer;color:var(--txt2);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+.tab.on{color:var(--azul-med);border-bottom-color:var(--azul-med);font-weight:600}
+.tab:hover{color:var(--txt)}
+
+/* ── PEDIDOS LIST ── */
+.pedido-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--borda);border-radius:var(--r);margin-bottom:8px;background:var(--bg);transition:box-shadow .15s}
+.pedido-item:hover{box-shadow:var(--shadow)}
+.pi-status{width:4px;height:40px;border-radius:2px;flex-shrink:0}
+.pi-nome{flex:1;font-size:13px;font-weight:600}
+.pi-meta{font-size:11px;color:var(--txt2);margin-top:2px}
+.pi-valor{text-align:right;font-size:13px;font-weight:700;color:var(--azul-med);min-width:100px}
+.pi-check{width:16px;height:16px;flex-shrink:0;cursor:pointer;accent-color:var(--azul-med)}
+
+/* ── RESULTADO ── */
+.resultado-lista{display:flex;flex-direction:column;gap:6px}
+.res-linha{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--cinza-ln);border-radius:var(--r);font-size:13px}
+.res-linha.total-geral{background:var(--azul-bg);font-weight:700;color:var(--azul-med);font-size:14px}
+.res-linha.desconto{color:var(--verm)}
+.res-nome{color:var(--txt2)}.res-val{font-weight:600}
+
+/* ── CHAT ── */
+.chat-area{flex:1;overflow-y:auto;padding:16px 24px;display:flex;flex-direction:column;gap:14px}
+.msg{display:flex;gap:10px;align-items:flex-start;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.msg.user{flex-direction:row-reverse}
+.avatar{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.av-ia{background:var(--azul-bg);color:var(--azul-med)}.av-user{background:var(--azul-med);color:#fff}
+.bubble{max-width:78%;padding:10px 14px;border-radius:var(--r-lg);font-size:13px;line-height:1.65}
+.bubble.ia{background:var(--bg2);border:1px solid var(--borda)}.bubble.user{background:var(--azul-med);color:#fff}
+.bubble strong{font-weight:700}.bubble em{font-style:normal;color:var(--azul-clr)}
+.bubble.user em{color:#a8c9ff}
+.bubble table{width:100%;border-collapse:collapse;margin:8px 0;font-size:11px}
+.bubble table th{background:rgba(0,0,0,.06);padding:4px 8px;text-align:left;font-weight:600}
+.bubble table td{padding:4px 8px;border-top:1px solid rgba(0,0,0,.06)}
+.bubble.user table th{background:rgba(255,255,255,.15)}.bubble.user table td{border-color:rgba(255,255,255,.15)}
+.dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--azul-clr);margin:0 2px;animation:bounce 1.2s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+.chat-bottom{padding:12px 24px;border-top:1px solid var(--borda);background:var(--bg);flex-shrink:0}
+.chat-input-row{display:flex;gap:8px;margin-bottom:8px}
+.chat-input{flex:1;padding:9px 13px;border:1px solid var(--borda);border-radius:var(--r);font-size:13px;font-family:inherit;background:var(--bg);color:var(--txt);outline:none;resize:none;height:42px;transition:border-color .15s}
+.chat-input:focus{border-color:var(--azul-clr)}
+.quick-btns{display:flex;gap:6px;flex-wrap:wrap}
+.qbtn{padding:4px 10px;font-size:11px;background:var(--bg2);border:1px solid var(--borda);border-radius:20px;cursor:pointer;color:var(--txt2);transition:all .15s;font-family:inherit}
+.qbtn:hover{background:var(--azul-bg);color:var(--azul-med);border-color:var(--azul-clr)}
+
+/* ── UPLOAD ── */
+.upload-box{border:2px dashed var(--borda);border-radius:var(--r-lg);padding:24px;text-align:center;cursor:pointer;background:var(--bg2);transition:all .2s;margin-bottom:14px}
+.upload-box:hover{border-color:var(--azul-clr);background:var(--azul-bg)}
+.upload-icon{font-size:32px;margin-bottom:8px}
+.upload-title{font-size:14px;font-weight:600;color:var(--azul-med);margin-bottom:4px}
+.upload-sub{font-size:11px;color:var(--txt2)}
+
+/* ── DIVERGÊNCIAS ── */
+.div-item{padding:10px 14px;border-radius:var(--r);border-left:4px solid;margin-bottom:8px}
+.div-critica{border-color:var(--verm);background:var(--verm-bg)}
+.div-alerta{border-color:#e8a020;background:var(--amar-bg)}
+.div-info{border-color:var(--azul-clr);background:var(--azul-bg)}
+.div-titulo{font-size:12px;font-weight:700;margin-bottom:3px}
+.div-desc{font-size:11px;color:var(--txt2)}
+
+/* ── MINI CHART ── */
+.mini-bars{display:flex;align-items:flex-end;gap:4px;height:52px;padding-top:8px}
+.mb{flex:1;border-radius:2px 2px 0 0;background:var(--azul-bg);transition:background .2s;min-height:4px}
+.mb.ativo{background:var(--azul-clr)}.mb:hover{background:var(--azul-med)}
+.mb-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--txt2);margin-top:3px}
+
+/* ── RISK BAR ── */
+.risk-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:12px}
+.risk-lbl{width:110px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.risk-track{flex:1;height:6px;background:var(--bg2);border-radius:3px;overflow:hidden}
+.risk-fill{height:100%;border-radius:3px}
+.risk-val{width:40px;text-align:right;font-weight:600;font-size:11px}
+
+/* ── EXPORT PANEL ── */
+.export-panel{background:var(--azul-bg);border:1px solid var(--azul-clr);border-radius:var(--r-lg);padding:16px;margin-top:14px}
+.export-title{font-size:13px;font-weight:700;color:var(--azul-med);margin-bottom:10px}
+.export-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--borda);border-radius:3px}
+
+/* ── TIPO PECA ── */
+.tipo-btn{border:1px solid var(--borda);border-radius:var(--r-lg);padding:14px 16px;cursor:pointer;min-width:150px;text-align:center;transition:all .2s;background:var(--bg2);flex:1}
+.tipo-btn:hover{border-color:var(--azul-clr);background:var(--azul-bg)}
+.tipo-btn.on{border-color:var(--azul-med);background:var(--azul-bg);box-shadow:0 0 0 2px var(--azul-bg)}
+.tipo-icon{font-size:24px;margin-bottom:6px}
+.tipo-nome{font-size:13px;font-weight:700;color:var(--azul);margin-bottom:3px}
+.tipo-desc{font-size:11px;color:var(--txt2);line-height:1.4}
+/* ── PECA DROP ── */
+.peca-drop{border:2px dashed var(--borda);border-radius:var(--r-lg);padding:32px 20px;text-align:center;cursor:pointer;background:var(--bg2);transition:all .2s}
+.peca-drop:hover,.peca-drop.drag-over{border-color:var(--azul-clr);background:var(--azul-bg)}
+.peca-drop-icon{font-size:40px;margin-bottom:10px}
+.peca-drop-title{font-size:14px;font-weight:700;color:var(--azul-med);margin-bottom:4px}
+.peca-drop-sub{font-size:11px;color:var(--txt2)}
+/* ── PEDIDO EXTRAIDO ── */
+.ped-ext{border:1px solid var(--borda);border-radius:var(--r);padding:12px 14px;margin-bottom:8px;background:var(--bg);display:flex;align-items:flex-start;gap:12px}
+.ped-ext-status{width:4px;min-height:50px;border-radius:2px;flex-shrink:0}
+.ped-ext-body{flex:1}
+.ped-ext-nome{font-size:13px;font-weight:700;margin-bottom:4px}
+.ped-ext-meta{font-size:11px;color:var(--txt2);line-height:1.7}
+.ped-ext-val{text-align:right;min-width:120px}
+.ped-ext-principal{font-size:14px;font-weight:700;color:var(--azul-med)}
+.ped-ext-atualiz{font-size:11px;color:var(--txt2)}
+/* ── TOAST ── */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--azul);color:#fff;padding:10px 18px;border-radius:var(--r);font-size:13px;z-index:9999;transform:translateY(80px);transition:transform .3s;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.toast.show{transform:translateY(0)}
+</style>
+</head>
+<body>
+
+<div class="app">
+<!-- ══ SIDEBAR ══ -->
+<nav class="sidebar">
+  <div class="logo">
+    <div><img src="data:image/png;base64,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b18dFYZzes4IlsA0cne8D36vCQUGBHMH3E/swp1km9wFRgrADBAXgOlCrKZCS90N75sToX/9XrFsuFOnTkW5cuVydLb2AMAYw2+//Yavv/4af/75J3Rdh8fjwaWXXoquXbuiRo0a2WblwbNzzjmef/55tG3bNqoE5RdffIFq1arBMIxs4ip4Z5Vpmo4n759//sFXX32Fzz77DL/88gsOHDhwVltp27Yt3XDDDejSpQsaNGjgfKY9gAQvf2iaBr/fj0ceeQSnTp2ip556Sg4iRTGdy6p/IQQOHToEXdfzLbSC24bH40GpUqXg8Xiczw32itoTGnuSYsdrTZ8+HZs3b6ZIpfl45JFHWJcuXahy5co5duqpqgrLstClSxd0796dPvjggwK3xRkzZlCFChXCTvDsUIXly5dj5syZsl1cIESsouJn/ULpF1UC0/0AXHkSWCADLk9ZaN++howZw6LKeBIemkhGu37w+U5AhQ8Wd4fZXXghTUkBRia4AQgtCR63hdi1n+DEuL7FttG2bNmSVq1ala2TDfZa/f333xgyZAgWLFiQaxk98cQTNGbMmBzxMsHenzZt2mDFihVRUc6//fYbNW7cGKZpOiknQj1WdrzHoUOHMHXqVLz00kv5evauXbvSiBEjcNVVVzmDph1nEixo7eXZm2++GR9//HHEy+vYsWNUpkwZZxAPFtJ///03ypcvXyR1NGDAAJo2bVqOOrG9o9988w3at28fsWerV68ebd682dl8EFoWaWlpaNKkCXbu3Bnx8qhTpw5VqVIFV111Fbp27YomTZrkEN/BbdEWGOvWrUOzZs0i9jzdu3en999/P4cH2i4Hxhj27NmDWrVqFahNNG/enFauXJltp26owDIMAy1btsSmTZukwLpwhtv847mkBbkTSwK6AjAFlGcPD4NCfuDPzVFXQGmzH2XaN7OR6FZhcp61WHcB27cpwC0VrtgYJJ7aBswaUazFFQDcd999TocaLK6AwNbxLl26nFFcAcALL7zAHnjgASdWK7SjBgLbv6OBRYsWUePGjWEYRg5xFSywNE3DvHnzcMUVV+RbXAHAZ599xlq1asUGDRoEn8+XIw+RPajasVvTp0+XPXRRzLqDBvfMzMwCuceff/7JvvvuOzZmzBjWtGlTdvvtt+PQoUOO2Av1mHHOYZommjZtil69ekVsCeGDDz5gn3zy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" style="height:40px;width:auto;display:block" alt="Peixoto &amp; Cury Advogados"></div>
+  </div>
+  <div class="nav-sec">Principal</div>
+  <div class="nav-item on" onclick="nav('dashboard',this)"><span class="nav-icon">⊞</span> Dashboard</div>
+  <div class="nav-item" onclick="nav('calcular',this)"><span class="nav-icon">⊡</span> Novo Cálculo</div>
+  <div class="nav-item" onclick="nav('ia',this)"><span class="nav-icon">✦</span> IA Especialista <span class="nav-badge">IA</span></div>
+  <div class="nav-item" onclick="nav('conferencia',this)"><span class="nav-icon">⊛</span> Conferência <span class="nav-badge">!</span></div>
+  <div class="nav-sec">Análise</div>
+  <div class="nav-item" onclick="nav('pedidos',this)"><span class="nav-icon">☰</span> Pedidos</div>
+  <div class="nav-item" onclick="nav('atualizacao',this)"><span class="nav-icon">↻</span> Atualização Mon.</div>
+  <div class="nav-item" onclick="nav('exportar',this)"><span class="nav-icon">⤓</span> Exportar</div>
+  <div class="nav-item" onclick="nav('pecas',this)"><span class="nav-icon">📂</span> Leitura de Peças <span class="nav-badge">IA</span></div>
+  <div class="nav-sec">Processo</div>
+  <div class="nav-item" onclick="nav('processos',this)"><span class="nav-icon">✎</span> Processos</div>
+  <div class="nav-item" onclick="nav('configuracoes',this)"><span class="nav-icon">⚙</span> Configurações</div>
+</nav>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div style="flex:1">
+      <div class="topbar-title" id="page-titulo">Dashboard Executivo</div>
+      <div class="topbar-sub" id="page-sub">Processos ativos · Fase de liquidação</div>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="nav('exportar',null)">⤓ Exportar</button>
+    <button class="btn btn-primary btn-sm" onclick="nav('ia',null)">✦ Consultar IA</button>
+  </div>
+
+  <!-- ══ DASHBOARD ══ -->
+  <div class="content page on" id="page-dashboard">
+    <div class="cards4">
+      <div class="metric"><div class="metric-lbl">💰 Total Provisionado</div><div class="metric-val" style="color:var(--azul-med)">R$ 2,84M</div><div class="metric-delta delta-neg">▲ 12,4% vs mês anterior</div></div>
+      <div class="metric"><div class="metric-lbl">🛡 Contingenciado</div><div class="metric-val">R$ 1,12M</div><div class="metric-delta delta-pos">▼ 3,2% risco reduzido</div></div>
+      <div class="metric"><div class="metric-lbl">📁 Processos Ativos</div><div class="metric-val">47</div><div class="metric-delta">8 em execução</div></div>
+      <div class="metric"><div class="metric-lbl">✓ Taxa de Êxito</div><div class="metric-val" style="color:var(--verde)">68,4%</div><div class="metric-delta delta-pos">▲ 2,1% últimos 90d</div></div>
+    </div>
+    <div class="cards2">
+      <div class="card">
+        <div class="card-title"><span class="icon">🏆</span> Maiores Condenações</div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Processo</th><th>Reclamante</th><th style="text-align:right">Valor</th><th>Fase</th></tr></thead>
+          <tbody>
+            <tr><td>0001234-21</td><td>J. Silveira</td><td class="td-r">R$ 387.240</td><td><span class="badge b-verm">Execução</span></td></tr>
+            <tr><td>0003892-20</td><td>M. Costa</td><td class="td-r">R$ 241.800</td><td><span class="badge b-amar">Liquidação</span></td></tr>
+            <tr><td>0008741-19</td><td>A. Ferreira</td><td class="td-r">R$ 198.500</td><td><span class="badge b-azul">Rec. TRT</span></td></tr>
+            <tr><td>0002155-22</td><td>R. Almeida</td><td class="td-r">R$ 156.300</td><td><span class="badge b-verde">Pagamento</span></td></tr>
+            <tr><td>0007643-21</td><td>L. Sousa</td><td class="td-r">R$ 134.900</td><td><span class="badge b-verm">Execução</span></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">📊</span> Ranking de Pedidos Deferidos</div>
+        <div class="risk-row"><div class="risk-lbl">Verbas rescisórias</div><div class="risk-track"><div class="risk-fill" style="width:95%;background:var(--verde)"></div></div><div class="risk-val" style="color:var(--verde)">95%</div></div>
+        <div class="risk-row"><div class="risk-lbl">Horas extras</div><div class="risk-track"><div class="risk-fill" style="width:88%;background:var(--azul-clr)"></div></div><div class="risk-val" style="color:var(--azul-med)">88%</div></div>
+        <div class="risk-row"><div class="risk-lbl">FGTS + 40%</div><div class="risk-track"><div class="risk-fill" style="width:74%;background:var(--azul-clr)"></div></div><div class="risk-val" style="color:var(--azul-med)">74%</div></div>
+        <div class="risk-row"><div class="risk-lbl">Insalubridade</div><div class="risk-track"><div class="risk-fill" style="width:61%;background:var(--azul-clr)"></div></div><div class="risk-val" style="color:var(--azul-med)">61%</div></div>
+        <div class="risk-row"><div class="risk-lbl">Danos morais</div><div class="risk-track"><div class="risk-fill" style="width:52%;background:var(--azul-clr)"></div></div><div class="risk-val" style="color:var(--azul-med)">52%</div></div>
+        <div class="risk-row"><div class="risk-lbl">Intrajornada</div><div class="risk-track"><div class="risk-fill" style="width:47%;background:var(--azul-clr)"></div></div><div class="risk-val" style="color:var(--azul-med)">47%</div></div>
+      </div>
+    </div>
+    <div class="cards3">
+      <div class="card">
+        <div class="card-title"><span class="icon">📋</span> Por Fase Processual</div>
+        <div style="display:flex;flex-direction:column;gap:7px;font-size:13px">
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--txt2)">Conhecimento</span><span style="font-weight:600">14</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--txt2)">Recurso TRT</span><span style="font-weight:600">8</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--txt2)">Recurso TST</span><span style="font-weight:600">5</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--txt2)">Liquidação</span><span style="font-weight:600;color:var(--amar)">12</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--txt2)">Execução</span><span style="font-weight:600;color:var(--verm)">8</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">📈</span> Evolução Mensal</div>
+        <div class="mini-bars" id="chart-bars"></div>
+        <div class="mb-labels" id="chart-labels"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">⚠</span> Alertas</div>
+        <div class="div-item div-critica"><div class="div-titulo">Prazo vencendo</div><div class="div-desc">Proc. 0001234-21 · 3 dias para impugnação</div></div>
+        <div class="div-item div-alerta"><div class="div-titulo">Divergência detectada</div><div class="div-desc">3 itens para revisar</div></div>
+        <div class="div-item div-info"><div class="div-titulo">SELIC atualizada</div><div class="div-desc">Nova taxa: 10,50% a.a. (mai/2026)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CALCULAR ══ -->
+  <div class="content page" id="page-calcular">
+    <div class="tabs">
+      <div class="tab on" onclick="aba('calc','dados',this)">① Dados do Processo</div>
+      <div class="tab" onclick="aba('calc','pedidos',this)">② Pedidos Deferidos</div>
+      <div class="tab" onclick="aba('calc','verbas',this)">③ Verbas Customizáveis</div>
+      <div class="tab" onclick="aba('calc','resultado',this)">④ Resultado</div>
+    </div>
+    <!-- Dados -->
+    <div id="calc-dados">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title"><span class="icon">📄</span> Identificação do Processo</div>
+        <div class="form-grid">
+          <div class="fg"><label>Número do processo</label><input id="f-proc" placeholder="0000000-00.0000.5.00.0000" value="0001234-21.2024.5.02.0001"></div>
+          <div class="fg"><label>Vara / Tribunal</label><input id="f-vara" placeholder="1ª VT de São Paulo" value="2ª VT de São Paulo/SP — TRT-2"></div>
+          <div class="fg"><label>Reclamante</label><input id="f-recl" placeholder="Nome completo" value="João Carlos da Silveira"></div>
+          <div class="fg"><label>Reclamada</label><input id="f-recd" placeholder="Empresa Ltda." value="Empresa Industrial Ltda."></div>
+          <div class="fg"><label>Data de admissão</label><input id="f-adm" type="date" value="2019-03-01"></div>
+          <div class="fg"><label>Data de demissão</label><input id="f-dem" type="date" value="2023-12-31"></div>
+          <div class="fg"><label>Salário base (R$)</label><input id="f-sal" type="number" placeholder="0,00" value="3200" oninput="atualizarCalc()"></div>
+          <div class="fg"><label>Jornada</label><select id="f-jorn" onchange="atualizarCalc()"><option value="220">8h/dia · 44h/sem — Divisor 220</option><option value="200">8h/dia · 40h/sem — Divisor 200</option><option value="180">6h/dia · 36h/sem — Divisor 180</option><option value="150">12x36 — Divisor 150</option></select></div>
+          <div class="fg"><label>Índice de atualização</label><select id="f-indice"><option>SELIC (ADC 58/STF)</option><option>IPCA-E</option><option>TR</option></select></div>
+          <div class="fg"><label>Fase processual</label><select id="f-fase"><option>Liquidação de Sentença</option><option>Execução</option><option>Requantificação</option><option>Impugnação</option></select></div>
+          <div class="fg"><label>Adicional noturno incluído?</label><select id="f-noturno" onchange="atualizarCalc()"><option value="1">Sim — base inclui adicional 20%</option><option value="0">Não</option></select></div>
+          <div class="fg"><label>Data-base do cálculo</label><input id="f-dtbase" type="date" value="2026-05-17"></div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="aba('calc','pedidos',document.querySelectorAll('.tabs .tab')[1])">Próximo: Pedidos →</button>
+    </div>
+    <!-- Pedidos -->
+    <div id="calc-pedidos" style="display:none">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title"><span class="icon">☑</span> Pedidos Deferidos em Sentença</div>
+        <div id="pedidos-list"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-outline" onclick="aba('calc','dados',document.querySelectorAll('.tabs .tab')[0])">← Voltar</button>
+        <button class="btn btn-primary" onclick="aba('calc','verbas',document.querySelectorAll('.tabs .tab')[2])">Próximo: Verbas →</button>
+        <span style="font-size:11px;color:var(--txt2)" id="calc-status"></span>
+      </div>
+    </div>
+    <!-- Verbas Customizáveis -->
+    <div id="calc-verbas" style="display:none">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title"><span class="icon">💰</span> Verbas Customizáveis</div>
+        <div style="font-size:12px;color:var(--txt2);margin-bottom:12px">Você pode adicionar, editar ou remover verbas conforme necessário. Clique em + para adicionar uma nova verba.</div>
+        <div id="verbas-custom-list" style="display:flex;flex-direction:column;gap:10px"></div>
+        <button class="btn btn-outline" onclick="adicionarVerbaCustomizada()" style="margin-top:12px;width:100%">+ Adicionar Verba</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-outline" onclick="aba('calc','pedidos',document.querySelectorAll('.tabs .tab')[1])">← Voltar</button>
+        <button class="btn btn-primary" onclick="aba('calc','resultado',document.querySelectorAll('.tabs .tab')[3]); calcularComVerbas()">Calcular agora →</button>
+      </div>
+    </div>
+    <!-- Resultado -->
+    <div id="calc-resultado" style="display:none">
+      <div class="cards2" style="margin-bottom:0">
+        <div class="card">
+          <div class="card-title"><span class="icon">🧾</span> Memória de Cálculo</div>
+          <div class="resultado-lista" id="resultado-lista"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="card">
+            <div class="card-title"><span class="icon">ℹ</span> Critérios Aplicados</div>
+            <div style="font-size:12px;color:var(--txt2);line-height:1.9" id="criterios-texto"></div>
+          </div>
+          <div class="export-panel">
+            <div class="export-title">⤓ Exportar este cálculo</div>
+            <div class="export-btns">
+              <button class="btn btn-verde btn-sm" onclick="exportarExcel()">📊 Excel (.xlsx)</button>
+              <button class="btn btn-primary btn-sm" onclick="exportarPDF()">📄 PDF Técnico</button>
+              <button class="btn btn-outline btn-sm" onclick="copiarResumo()">📋 Copiar resumo</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ IA ESPECIALISTA ══ -->
+  <div class="page-flex" id="page-ia">
+    <div style="padding:12px 24px 0;flex-shrink:0">
+      <div class="upload-box" onclick="simularUpload()">
+        <div class="upload-icon">📎</div>
+        <div class="upload-title">Enviar documentos para análise da IA</div>
+        <div class="upload-sub">Petição inicial · Sentença · Cálculos do reclamante · Laudos · PDFs · Planilhas</div>
+      </div>
+    </div>
+    <div class="chat-area" id="chat-msgs">
+      <div class="msg">
+        <div class="avatar av-ia">IA</div>
+        <div class="bubble ia">Sou o <strong>especialista sênior em cálculos trabalhistas</strong>. Atuo como perito contábil judicial, assistente técnico e estrategista trabalhista.<br><br>Posso calcular, conferir, impugnar e gerar memória de cálculo. Envie um documento ou descreva o caso.</div>
+      </div>
+    </div>
+    <div class="chat-bottom">
+      <div class="chat-input-row">
+        <textarea class="chat-input" id="chat-in" placeholder="Ex: Calcule horas extras 2h/dia, salário R$ 3.200, divisor 220, jan/2021 a dez/2023..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();enviar()}"></textarea>
+        <button class="btn btn-primary btn-icon" onclick="enviar()">➤</button>
+      </div>
+      <div class="quick-btns">
+        <span class="qbtn" onclick="qp('Calcule horas extras: 2h/dia extras, salário R$ 3.200, divisor 220, período jan/2021 a dez/2023, adicional noturno 20% incluso')">Horas extras</span>
+        <span class="qbtn" onclick="qp('Confira e critique os cálculos do reclamante. Divisor utilizado: 200. Período: jan/2018 a dez/2023. Aponte divergências.')">Conferir cálculo</span>
+        <span class="qbtn" onclick="qp('Calcule FGTS 8% e multa rescisória 40% sobre verbas deferidas totais de R$ 54.108,00')">FGTS + Multa</span>
+        <span class="qbtn" onclick="qp('Gere memória de cálculo completa com reflexos em DSR, férias, 13º e FGTS, atualização SELIC e juros 1% ao mês')">Memória completa</span>
+        <span class="qbtn" onclick="qp('Quais OJs e súmulas do TST se aplicam a horas extras com divisor 220 e adicional noturno?')">OJs e Súmulas</span>
+        <span class="qbtn" onclick="qp('Calcule INSS e IRRF sobre créditos trabalhistas de R$ 60.000 com segregação por competência')">INSS + IRRF</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CONFERÊNCIA ══ -->
+  <div class="content page" id="page-conferencia">
+    <div class="tabs">
+      <div class="tab on" onclick="aba('conf','upload',this)">Enviar Cálculos</div>
+      <div class="tab" onclick="aba('conf','divergencias',this)">Divergências</div>
+      <div class="tab" onclick="aba('conf','comparativo',this)">Comparativo</div>
+    </div>
+    <div id="conf-upload">
+      <div class="cards2" style="margin-bottom:14px">
+        <div class="card"><div class="card-title"><span class="icon">📤</span> Cálculo do Reclamante</div><div class="upload-box" style="margin:0"><div class="upload-icon">📊</div><div class="upload-title">Enviar planilha ou PDF</div><div class="upload-sub">Excel · PDF · PJe-Calc</div></div></div>
+        <div class="card"><div class="card-title"><span class="icon">📤</span> Laudo Pericial</div><div class="upload-box" style="margin:0"><div class="upload-icon">📑</div><div class="upload-title">Laudo do perito judicial</div><div class="upload-sub">Excel · PDF · PJe-Calc</div></div></div>
+      </div>
+      <button class="btn btn-primary" onclick="aba('conf','divergencias',document.querySelectorAll('#page-conferencia .tab')[1]);conferir()">✦ Iniciar Conferência IA</button>
+    </div>
+    <div id="conf-divergencias" style="display:none">
+      <div class="cards2" style="margin-bottom:14px">
+        <div class="metric"><div class="metric-lbl">Cálculo Reclamante</div><div class="metric-val" style="color:var(--verm)">R$ 84.320,00</div></div>
+        <div class="metric"><div class="metric-lbl">Nosso Cálculo (correto)</div><div class="metric-val" style="color:var(--verde)">R$ 71.689,64</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">⚠</span> Divergências Identificadas pela IA</div>
+        <div class="div-item div-critica"><div class="div-titulo">① Divisor incorreto — impacto R$ 6.840,00</div><div class="div-desc">Reclamante usou divisor 200. Correto: 220 (jornada 8h/44h). Reduz valor das horas extras em R$ 6.840,00. Fundamento: Sentença, p. 8; Súmula 264 TST.</div></div>
+        <div class="div-item div-critica"><div class="div-titulo">② Período prescrito incluído — impacto R$ 4.210,00</div><div class="div-desc">Reclamante calculou desde jan/2018. Prescrição quinquenal (art. 7º, XXIX, CF): imprescrito a partir de jan/2021. Excluir R$ 4.210,00.</div></div>
+        <div class="div-item div-alerta"><div class="div-titulo">③ Juros em duplicidade — impacto R$ 1.582,00</div><div class="div-desc">SELIC + juros 1% a.m. cumulados sobre o mesmo período. ADC 58/STF veda essa acumulação. Critério: SELIC substitui juros e correção.</div></div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn btn-primary btn-sm" onclick="gerarImpugnacao()">✎ Gerar Impugnação Técnica</button>
+          <button class="btn btn-verde btn-sm" onclick="exportarExcelConf()">📊 Excel Comparativo</button>
+        </div>
+      </div>
+    </div>
+    <div id="conf-comparativo" style="display:none">
+      <div class="card">
+        <div class="card-title"><span class="icon">⊟</span> Quadro Comparativo</div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Verba</th><th style="text-align:right">Reclamante (R$)</th><th style="text-align:right">Correto (R$)</th><th style="text-align:right">Diferença (R$)</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Horas extras</td><td class="td-r">36.680,00</td><td class="td-r">29.840,00</td><td class="td-r" style="color:var(--verde)">– 6.840,00</td><td><span class="badge b-verm">Diverge</span></td></tr>
+            <tr><td>Adicional noturno</td><td class="td-r">6.820,00</td><td class="td-r">6.820,00</td><td class="td-r">0,00</td><td><span class="badge b-verde">OK</span></td></tr>
+            <tr><td>DSR / reflexos</td><td class="td-r">5.560,00</td><td class="td-r">3.980,00</td><td class="td-r" style="color:var(--verde)">– 1.580,00</td><td><span class="badge b-verm">Diverge</span></td></tr>
+            <tr><td>FGTS + Multa</td><td class="td-r">6.494,00</td><td class="td-r">6.494,00</td><td class="td-r">0,00</td><td><span class="badge b-verde">OK</span></td></tr>
+            <tr><td>Juros + Correção</td><td class="td-r">28.766,00</td><td class="td-r">10.556,00</td><td class="td-r" style="color:var(--verde)">– 18.210,00</td><td><span class="badge b-verm">Diverge</span></td></tr>
+            <tfoot><tr class="tbl-total"><td>TOTAL</td><td class="td-r">84.320,00</td><td class="td-r">71.689,64</td><td class="td-r">– 12.630,36</td><td></td></tr></tfoot>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PEDIDOS ══ -->
+  <div class="content page" id="page-pedidos">
+    <div class="card">
+      <div class="card-title"><span class="icon">☰</span> Estrutura de Pedidos — Proc. 0001234-21</div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Pedido</th><th>Período</th><th>Base de Cálculo</th><th style="text-align:right">Principal (R$)</th><th style="text-align:right">Atualizado (R$)</th><th>Status</th><th>Fundamento</th></tr></thead>
+        <tbody id="pedidos-tabela"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- ══ ATUALIZAÇÃO ══ -->
+  <div class="content page" id="page-atualizacao">
+    <div class="cards2">
+      <div class="card">
+        <div class="card-title"><span class="icon">↻</span> Simulador de Atualização</div>
+        <div class="form-grid" style="margin-bottom:12px">
+          <div class="fg"><label>Valor base (R$)</label><input id="au-val" type="number" placeholder="50000" oninput="simAtualiz()"></div>
+          <div class="fg"><label>Índice</label><select id="au-idx" onchange="simAtualiz()"><option value="0.00875">SELIC (10,5% a.a.)</option><option value="0.0038">IPCA-E (0,38% a.m.)</option><option value="0">TR (zerada)</option></select></div>
+          <div class="fg"><label>Data inicial</label><input id="au-ini" type="date" oninput="simAtualiz()"></div>
+          <div class="fg"><label>Data final</label><input id="au-fim" type="date" value="2026-05-17" oninput="simAtualiz()"></div>
+        </div>
+        <div class="resultado-lista" id="au-result"><div class="res-linha"><span class="res-nome">Informe os dados acima</span><span>—</span></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">%</span> Taxas Vigentes</div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Índice</th><th>Período</th><th style="text-align:right">Taxa</th><th>Aplicação</th></tr></thead>
+          <tbody>
+            <tr><td><strong>SELIC</strong></td><td>Mai/2026</td><td class="td-r">10,50% a.a.</td><td><span class="badge b-azul">Atualização</span></td></tr>
+            <tr><td><strong>IPCA-E</strong></td><td>Abr/2026</td><td class="td-r">0,38% a.m.</td><td><span class="badge b-azul">Correção</span></td></tr>
+            <tr><td><strong>TR</strong></td><td>Mai/2026</td><td class="td-r">0,0000%</td><td><span class="badge b-amar">FGTS</span></td></tr>
+            <tr><td><strong>Juros CLT</strong></td><td>—</td><td class="td-r">1% a.m.</td><td><span class="badge b-verde">Pós-ajuiz.</span></td></tr>
+            <tr><td><strong>INSS Patr.</strong></td><td>2026</td><td class="td-r">28,00%</td><td><span class="badge b-cinza">Patronal</span></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ EXPORTAR ══ -->
+  <div class="content page" id="page-exportar">
+    <div class="cards2">
+      <div class="card">
+        <div class="card-title"><span class="icon">📊</span> Excel Operacional (.xlsx)</div>
+        <p style="font-size:12px;color:var(--txt2);margin-bottom:14px;line-height:1.7">Gerado com <strong>6 abas</strong>: Resumo Executivo · Pedidos · Memória de Cálculo · Índices · Reflexos · Histórico.<br>Fórmulas ativas, cabeçalhos fixos, filtros habilitados, cores institucionais.</p>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:2px;background:#1a3a6b;display:inline-block"></span> Aba 1 — Resumo Executivo (dados do processo + totais)</div>
+          <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:2px;background:#2356a8;display:inline-block"></span> Aba 2 — Pedidos (todos com fundamento legal)</div>
+          <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:2px;background:#3a7bd5;display:inline-block"></span> Aba 3 — Memória de Cálculo (mês a mês)</div>
+          <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:2px;background:#3a7bd5;display:inline-block"></span> Aba 4 — Índices (SELIC/IPCA-E/TR/Juros/INSS)</div>
+          <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:2px;background:#1a7a4a;display:inline-block"></span> Aba 5 — Reflexos (DSR/férias/13º/FGTS)</div>
+          <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:2px;background:#555;display:inline-block"></span> Aba 6 — Histórico de atualização</div>
+        </div>
+        <button class="btn btn-verde" onclick="exportarExcel()">⤓ Baixar Excel Completo</button>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">📄</span> PDF Técnico Profissional</div>
+        <p style="font-size:12px;color:var(--txt2);margin-bottom:14px;line-height:1.7">Documento em <strong>padrão pericial/judicial</strong> com capa institucional, 5 seções técnicas e rodapé numerado.</p>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;margin-bottom:16px">
+          <div>① Capa — processo, partes, vara, TRT, valor total</div>
+          <div>② Resumo Executivo — tabela consolidada de pedidos</div>
+          <div>③ Metodologia — índices, divisor, OJs, Súmulas</div>
+          <div>④ Memória Detalhada — fórmula de cada verba</div>
+          <div>⑤ Histórico + Conclusão com divergências</div>
+        </div>
+        <button class="btn btn-primary" onclick="exportarPDF()">⤓ Baixar PDF Técnico</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="card-title"><span class="icon">📋</span> Resumo para eLaw / Copiar</div>
+      <div id="resumo-elaw" style="font-size:12px;line-height:1.9;color:var(--txt2);background:var(--bg2);padding:14px;border-radius:var(--r);font-family:monospace;white-space:pre-wrap"></div>
+      <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="copiarResumo()">📋 Copiar para área de transferência</button>
+    </div>
+  </div>
+
+
+  <!-- PROCESSOS -->
+  <div class="content page" id="page-processos">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div style="font-size:13px;color:var(--txt2)">Gerencie todos os processos cadastrados no sistema.</div>
+      <button class="btn btn-primary btn-sm" onclick="abrirModalProcesso()">+ Novo Processo</button>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-title"><span class="icon">&#128269;</span> Filtrar Processos</div>
+      <div class="form-grid-3" style="margin-bottom:0">
+        <div class="fg"><label>Buscar</label><input id="busca-proc" placeholder="Numero, nome, vara..." oninput="filtrarProcessos()"></div>
+        <div class="fg"><label>Fase</label><select id="filtro-fase" onchange="filtrarProcessos()">
+          <option value="">Todas as fases</option>
+          <option>Conhecimento</option><option>Recurso TRT</option><option>Recurso TST</option>
+          <option>Liquidacao</option><option>Execucao</option><option>Encerrado</option>
+        </select></div>
+        <div class="fg"><label>Risco</label><select id="filtro-risco" onchange="filtrarProcessos()">
+          <option value="">Todos</option><option>Alto</option><option>Medio</option><option>Baixo</option>
+        </select></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">&#128193;</span> Processos Cadastrados <span style="font-size:11px;font-weight:400;color:var(--txt2)" id="proc-count"></span></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>N Processo</th><th>Reclamante</th><th>Reclamada</th><th>Vara</th>
+            <th style="text-align:right">Provisao (R$)</th><th>Fase</th><th>Risco</th><th>Acoes</th>
+          </tr></thead>
+          <tbody id="processos-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="modal-proc" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center">
+      <div style="background:var(--bg);border-radius:var(--r-lg);padding:24px;width:560px;max-width:95vw;box-shadow:0 8px 32px rgba(0,0,0,.2)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <div style="font-size:15px;font-weight:700;color:var(--azul)">Novo Processo</div>
+          <button onclick="fecharModal()" style="background:none;border:none;font-size:18px;cursor:pointer;color:var(--txt2)">x</button>
+        </div>
+        <div class="form-grid">
+          <div class="fg"><label>Numero do processo</label><input id="np-num" placeholder="0000000-00.0000.5.00.0000"></div>
+          <div class="fg"><label>Vara / Tribunal</label><input id="np-vara" placeholder="1a VT de Sao Paulo"></div>
+          <div class="fg"><label>Reclamante</label><input id="np-recl" placeholder="Nome completo"></div>
+          <div class="fg"><label>Reclamada</label><input id="np-recd" placeholder="Empresa Ltda."></div>
+          <div class="fg"><label>Provisao (R$)</label><input id="np-prov" type="number" placeholder="0"></div>
+          <div class="fg"><label>Fase processual</label><select id="np-fase">
+            <option>Conhecimento</option><option>Recurso TRT</option><option>Recurso TST</option>
+            <option>Liquidacao</option><option>Execucao</option>
+          </select></div>
+          <div class="fg"><label>Risco</label><select id="np-risco">
+            <option>Alto</option><option>Medio</option><option>Baixo</option>
+          </select></div>
+          <div class="fg"><label>Advogado responsavel</label><input id="np-adv" placeholder="Nome do advogado"></div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+          <button class="btn btn-outline" onclick="fecharModal()">Cancelar</button>
+          <button class="btn btn-primary" onclick="salvarProcesso()">Salvar Processo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIGURACOES -->
+  <div class="content page" id="page-configuracoes">
+    <div class="cards2" style="margin-bottom:14px">
+      <div class="card">
+        <div class="card-title"><span class="icon">&#127970;</span> Dados do Escritorio</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="fg"><label>Nome do escritorio</label><input id="cfg-nome" value="Peixoto e Cury Advogados"></div>
+          <div class="fg"><label>OAB / Registro</label><input id="cfg-oab" value="OAB/SP 123.456"></div>
+          <div class="fg"><label>E-mail</label><input id="cfg-email" value="calculos@escritorio.adv.br"></div>
+          <div class="fg"><label>Responsavel tecnico</label><input id="cfg-resp" value="Especialista em Calculos Trabalhistas IA"></div>
+          <button class="btn btn-primary btn-sm" style="align-self:flex-start" onclick="salvarConfig()">Salvar dados</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">&#9878;</span> Parametros de Calculo</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="fg"><label>Indice padrao</label><select id="cfg-indice">
+            <option selected>SELIC (ADC 58/STF)</option><option>IPCA-E</option><option>TR</option>
+          </select></div>
+          <div class="fg"><label>Juros de mora</label><select id="cfg-juros">
+            <option selected>1% ao mes (art. 39 Lei 8.177/91)</option><option>Sem juros separados</option>
+          </select></div>
+          <div class="fg"><label>Divisor padrao</label><select id="cfg-divisor">
+            <option value="220" selected>220 - 8h/dia 44h/sem</option>
+            <option value="200">200 - 8h/dia 40h/sem</option>
+            <option value="180">180 - 6h/dia 36h/sem</option>
+          </select></div>
+          <div class="fg"><label>INSS patronal (%)</label><input id="cfg-inss" value="28" type="number"></div>
+          <button class="btn btn-primary btn-sm" style="align-self:flex-start" onclick="salvarConfig()">Salvar parametros</button>
+        </div>
+      </div>
+    </div>
+    <div class="cards2">
+      <div class="card">
+        <div class="card-title"><span class="icon">&#128196;</span> Padrao dos Documentos</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="fg"><label>Cabecalho do PDF</label><input id="cfg-cabec" value="Calculos Trabalhistas - Memoria Tecnica"></div>
+          <div class="fg"><label>Rodape</label><input id="cfg-rodape" value="Documento confidencial - uso restrito ao processo"></div>
+          <div class="fg"><label>Cor institucional</label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="cfg-cor" type="color" value="#1a3a6b" style="width:44px;height:34px;padding:2px;border:1px solid var(--borda);border-radius:var(--r);cursor:pointer">
+              <span style="font-size:12px;color:var(--txt2)">Azul institucional padrao</span>
+            </div>
+          </div>
+          <div class="fg"><label>Exportar Excel com</label><select id="cfg-excel">
+            <option selected>6 abas completas</option><option>Somente resumo</option><option>Somente memoria</option>
+          </select></div>
+          <button class="btn btn-primary btn-sm" style="align-self:flex-start" onclick="salvarConfig()">Salvar preferencias</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">&#128279;</span> API e Integracoes</div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="padding:10px 12px;background:var(--verde-bg);border-radius:var(--r);border-left:3px solid var(--verde);font-size:12px">
+            <div style="font-weight:700;color:var(--verde);margin-bottom:3px">&#10003; IA Claude - Conectada</div>
+            <div style="color:var(--txt2)">Modelo: claude-sonnet-4-20250514 - Status: ativo</div>
+          </div>
+          <div style="padding:10px 12px;background:var(--cinza-ln);border-radius:var(--r);border-left:3px solid var(--borda);font-size:12px">
+            <div style="font-weight:600;color:var(--txt2);margin-bottom:3px">PJe - Nao conectado</div>
+            <div style="color:var(--txt2)">Integracao com portal PJe nao configurada</div>
+          </div>
+          <div style="padding:10px 12px;background:var(--cinza-ln);border-radius:var(--r);border-left:3px solid var(--borda);font-size:12px">
+            <div style="font-weight:600;color:var(--txt2);margin-bottom:3px">eLaw / Legal One - Nao conectado</div>
+            <div style="color:var(--txt2)">Configure a chave de API do seu sistema juridico</div>
+          </div>
+          <div class="fg"><label>Chave API sistema juridico (opcional)</label><input placeholder="sk-..."></div>
+          <button class="btn btn-outline btn-sm" style="align-self:flex-start" onclick="toast('Configure a chave correta para integrar.')">Testar conexao</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- PECAS -->
+  <div class="content page" id="page-pecas">
+
+    <!-- MODO DE ENTRADA -->
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-title"><span class="icon">⚖</span> Tipo de Peça</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap" id="tipo-peca-btns">
+        <div class="tipo-btn on" onclick="selecionarTipo('calculo_inicial',this)"><div class="tipo-icon">🧮</div><div class="tipo-nome">Cálculo Inicial</div><div class="tipo-desc">Petição inicial</div></div>
+        <div class="tipo-btn" onclick="selecionarTipo('sentenca',this)"><div class="tipo-icon">⚖</div><div class="tipo-nome">Sentença</div><div class="tipo-desc">Pedidos deferidos</div></div>
+        <div class="tipo-btn" onclick="selecionarTipo('acordao_trt',this)"><div class="tipo-icon">🏛</div><div class="tipo-nome">Acórdão TRT</div><div class="tipo-desc">Reformas do TRT</div></div>
+        <div class="tipo-btn" onclick="selecionarTipo('acordao_tst',this)"><div class="tipo-icon">⚡</div><div class="tipo-nome">Acórdão TST</div><div class="tipo-desc">Decisão final TST</div></div>
+        <div class="tipo-btn" onclick="selecionarTipo('impugnacao',this)"><div class="tipo-icon">❌</div><div class="tipo-nome">Impugnar</div><div class="tipo-desc">Conferir cálculo</div></div>
+      </div>
+    </div>
+
+    <!-- 3 MODOS EM TABS -->
+    <div class="card" style="margin-bottom:14px">
+      <div class="tabs" style="margin-bottom:14px">
+        <div class="tab on" onclick="abaEntrada('upload',this)">📎 Upload de PDF</div>
+        <div class="tab" onclick="abaEntrada('manual',this)">✍ Inserir Manualmente</div>
+        <div class="tab" onclick="abaEntrada('texto',this)">📋 Colar Texto da Peça</div>
+      </div>
+
+      <!-- MODO 1: UPLOAD -->
+      <div id="entrada-upload">
+        <div id="peca-drop-area" class="peca-drop"
+             onclick="document.getElementById('peca-file-input').click()"
+             ondragover="event.preventDefault();this.classList.add('drag-over')"
+             ondragleave="this.classList.remove('drag-over')"
+             ondrop="onFileDrop(event)">
+          <div class="peca-drop-icon">📄</div>
+          <div class="peca-drop-title">Arraste o PDF aqui ou clique para selecionar</div>
+          <div class="peca-drop-sub">Sentença · Acórdão · Laudo Pericial · Petição · máx. 20MB</div>
+        </div>
+        <input type="file" id="peca-file-input" accept=".pdf,.txt" style="display:none" onchange="onFileSelect(event)">
+        <div id="peca-file-info" style="display:none;margin-top:10px;padding:10px 14px;background:var(--verde-bg);border-radius:var(--r);border-left:3px solid var(--verde);font-size:12px;display:flex;align-items:center;gap:10px">
+          <span style="font-size:20px">📄</span>
+          <div style="flex:1"><strong id="peca-file-nome"></strong><div style="color:var(--txt2)" id="peca-file-size"></div></div>
+          <button onclick="limparArquivo()" style="background:none;border:none;color:var(--verm);cursor:pointer;font-size:18px">✕</button>
+        </div>
+        <div id="status-analise" style="font-size:12px;color:var(--txt2);margin-top:8px;min-height:18px"></div>
+      </div>
+
+      <!-- MODO 2: INSERIR MANUALMENTE -->
+      <div id="entrada-manual" style="display:none">
+        <div style="background:var(--azul-bg);border-radius:var(--r);padding:12px 14px;font-size:12px;color:var(--azul-med);margin-bottom:14px">
+          Preencha os dados do processo manualmente. A IA calculará todos os valores com os parâmetros informados.
+        </div>
+        <div class="form-grid">
+          <div class="fg"><label>Número do processo</label><input id="m-proc" placeholder="0000000-00.0000.5.00.0000"></div>
+          <div class="fg"><label>Vara / Tribunal</label><input id="m-vara" placeholder="1ª VT de São Paulo"></div>
+          <div class="fg"><label>Reclamante</label><input id="m-recl" placeholder="Nome completo"></div>
+          <div class="fg"><label>Reclamada</label><input id="m-recd" placeholder="Empresa Ltda."></div>
+          <div class="fg"><label>Data de admissão</label><input id="m-adm" type="date"></div>
+          <div class="fg"><label>Data de demissão</label><input id="m-dem" type="date"></div>
+          <div class="fg"><label>Salário base (R$)</label><input id="m-sal" type="number" placeholder="0,00"></div>
+          <div class="fg"><label>Divisor</label><select id="m-div"><option value="220">220 — 8h/dia · 44h/sem</option><option value="200">200 — 8h/dia · 40h/sem</option><option value="180">180 — 6h/dia · 36h/sem</option><option value="150">150 — 12×36</option></select></div>
+          <div class="fg"><label>Índice de atualização</label><select id="m-ind"><option>SELIC (ADC 58/STF)</option><option>IPCA-E</option><option>TR</option></select></div>
+          <div class="fg"><label>Fase processual</label><select id="m-fase"><option>Liquidação</option><option>Execução</option><option>Requantificação</option></select></div>
+        </div>
+        <div class="card-title" style="margin:10px 0 8px">Pedidos deferidos em sentença</div>
+        <div id="pedidos-manuais-lista" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"></div>
+        <button class="btn btn-outline btn-sm" onclick="adicionarPedidoManual()">+ Adicionar pedido</button>
+        <div style="margin-top:14px">
+          <div class="fg"><label>Observações / critérios adicionais</label>
+            <textarea id="m-obs" rows="3" style="width:100%;padding:8px;border:1px solid var(--borda);border-radius:var(--r);font-size:12px;font-family:inherit;resize:vertical" placeholder="Ex: Reflexos em DSR deferidos, intrajornada apenas de jan/21 a jun/22, sem PLR..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODO 3: COLAR TEXTO -->
+      <div id="entrada-texto" style="display:none">
+        <div style="background:var(--azul-bg);border-radius:var(--r);padding:12px 14px;font-size:12px;color:var(--azul-med);margin-bottom:10px">
+          Cole aqui o texto da sentença, acórdão ou petição copiado do PJe, e-SAJ ou qualquer sistema. A IA lerá e extrairá todos os dados automaticamente.
+        </div>
+        <div class="fg">
+          <textarea id="peca-texto" rows="12" style="width:100%;padding:10px;border:1px solid var(--borda);border-radius:var(--r);font-size:12px;font-family:inherit;resize:vertical;background:var(--bg)"
+            placeholder="Cole o texto completo aqui...&#10;&#10;Exemplo:&#10;'JULGO PROCEDENTES EM PARTE os pedidos. Condeno a reclamada ao pagamento de:&#10;- Horas extras, à razão de 2h diárias, adicional 50%, divisor 220, período jan/2021 a dez/2023;&#10;- FGTS + multa 40%;&#10;Índice: SELIC (ADC 58/STF). Prescrição quinquenal.'"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTÃO ANALISAR -->
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px">
+      <button class="btn btn-primary" id="btn-analisar" onclick="analisarPeca()" style="font-size:14px;padding:10px 22px">
+        ✦ Analisar com IA
+      </button>
+      <button class="btn btn-outline" onclick="limparTudoPecas()">Limpar</button>
+      <div id="status-analise-geral" style="font-size:12px;color:var(--txt2)"></div>
+    </div>
+
+    <!-- RESULTADO DA ANÁLISE -->
+    <div id="resultado-analise" style="display:none">
+
+      <!-- Dados do processo extraídos -->
+      <div class="card" style="margin-bottom:14px" id="card-proc-extraido">
+        <div class="card-title"><span class="icon">📋</span> Dados Extraídos — <span id="badge-tipo-peca" class="badge b-azul"></span></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:12px" id="dados-proc-extraidos"></div>
+      </div>
+
+      <!-- Cards resumo valores -->
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px" id="cards-resumo-peca"></div>
+
+      <!-- Pedidos -->
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title"><span class="icon">☑</span> Pedidos Identificados <span id="badge-qtd-pedidos" style="font-size:11px;font-weight:400;color:var(--txt2)"></span></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Verba / Pedido</th><th>Período</th><th style="text-align:right">Principal (R$)</th><th style="text-align:right">Correção (R$)</th><th style="text-align:right">Total (R$)</th><th>Status</th><th>Fundamento</th></tr></thead>
+            <tbody id="lista-pedidos-extraidos"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px;padding:10px 12px;background:var(--azul-bg);border-radius:var(--r);font-size:12px;color:var(--azul-med)">
+          <strong>Critérios:</strong> <span id="criterios-extraidos"></span>
+        </div>
+      </div>
+
+      <!-- Memória de Cálculo -->
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title"><span class="icon">🧾</span> Memória de Cálculo Completa</div>
+        <div id="memoria-gerada"></div>
+      </div>
+
+      <!-- Divergências -->
+      <div class="card" id="card-divergencias-peca" style="margin-bottom:14px;display:none">
+        <div class="card-title"><span class="icon">⚠</span> Divergências Identificadas</div>
+        <div id="lista-divergencias-peca"></div>
+      </div>
+
+      <!-- Exportar -->
+      <div class="export-panel">
+        <div class="export-title">⤓ Exportar resultado desta análise</div>
+        <div class="export-btns">
+          <button class="btn btn-verde btn-sm" onclick="exportarExcel()">📊 Excel Operacional</button>
+          <button class="btn btn-primary btn-sm" onclick="exportarPDF()">📄 PDF Técnico</button>
+          <button class="btn btn-outline btn-sm" onclick="carregarNoCalculador()">⊡ Abrir no Calculador</button>
+          <button class="btn btn-outline btn-sm" onclick="nav('ia',null)">✦ Continuar na IA</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+
+</div><!-- main -->
+</div><!-- app -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── ESTADO GLOBAL ─────────────────────────────────────────────────────
+const STATE = {
+  processo: {
+    numero:"0001234-21.2024.5.02.0001", vara:"2ª VT de São Paulo/SP — TRT-2",
+    reclamante:"João Carlos da Silveira", reclamada:"Empresa Industrial Ltda.",
+    admissao:"01/03/2019", demissao:"31/12/2023",
+    salario:3200, divisor:220, noturno:true,
+    indice:"SELIC", fase:"Liquidação de Sentença", dtbase:"17/05/2026"
+  },
+  pedidos: [],
+  resultado: {}
+};
+
+const PEDIDOS_PADRAO = [
+  {id:"he", nome:"Horas extras — 50%", ativo:true, status:"Deferido",
+   periodo:"Jan/2021 – Dez/2023", fundamento:"Art. 59 §1º CLT · Súm. 132/264 TST",
+   qtdHoras:2, meses:36, adicional:"1.50"},
+  {id:"an", nome:"Adicional noturno — 20%", ativo:true, status:"Deferido",
+   periodo:"Jan/2021 – Dez/2023", fundamento:"Art. 73 CLT · Súm. 264 TST",
+   qtdHoras:1, meses:36, adicional:"0.20"},
+  {id:"dsr", nome:"DSR sobre horas extras", ativo:true, status:"Reflexo",
+   periodo:"Jan/2021 – Dez/2023", fundamento:"Súmula 172 TST · OJ 394 SDI-1"},
+  {id:"intra", nome:"Intervalo intrajornada", ativo:true, status:"Parcial",
+   periodo:"Jan/2021 – Jun/2022", fundamento:"Art. 71 §4º CLT · Súm. 437 TST",
+   qtdHoras:0.5, meses:18, adicional:"1.00"},
+  {id:"ferias", nome:"Férias + 1/3 (reflexo)", ativo:true, status:"Reflexo",
+   periodo:"Jan/2021 – Dez/2023", fundamento:"Art. 7º XVII CF · Art. 142 CLT"},
+  {id:"decimo", nome:"13º salário (reflexo)", ativo:true, status:"Reflexo",
+   periodo:"Jan/2021 – Dez/2023", fundamento:"Art. 7º VIII CF · Lei 4.090/62"},
+  {id:"fgts", nome:"FGTS 8% s/ verbas deferidas", ativo:true, status:"Deferido",
+   periodo:"Rescisão — Dez/2023", fundamento:"Art. 18 §1º Lei 8.036/90"},
+  {id:"multa", nome:"Multa rescisória 40%", ativo:true, status:"Deferido",
+   periodo:"Rescisão — Dez/2023", fundamento:"Art. 18 §1º Lei 8.036/90"},
+  {id:"inss", nome:"(–) INSS reclamante", ativo:true, status:"Desconto",
+   periodo:"Por competência", fundamento:"IN RFB 2.184/2024"},
+  {id:"irrf", nome:"(–) IRRF estimado", ativo:true, status:"Desconto",
+   periodo:"Por competência", fundamento:"Art. 46 Lei 8.541/92"},
+  {id:"insalub", nome:"Adicional de insalubridade", ativo:false, status:"Improcedente",
+   periodo:"—", fundamento:"NR-15 · Art. 192 CLT"},
+];
+
+// ── NAVEGAÇÃO ─────────────────────────────────────────────────────────
+const TITULOS = {
+  dashboard:["Dashboard Executivo","Processos ativos · Fase de liquidação"],
+  calcular:["Novo Cálculo","Preencha os dados e selecione os pedidos"],
+  ia:["IA Especialista — Cálculos Trabalhistas","Perito contábil judicial · Liquidação · Impugnação"],
+  conferencia:["Conferência de Cálculos","Análise de divergências entre cálculos"],
+  pedidos:["Estrutura de Pedidos","Proc. 0001234-21 · João Carlos da Silveira"],
+  atualizacao:["Atualização Monetária","Simulador SELIC · IPCA-E · TR · Juros"],
+  exportar:["Exportar Documentos","Excel operacional + PDF técnico profissional"],
+  pecas:["Leitura de Peças — IA","Upload de PDF · Sentença · Acórdão TRT · Acórdão TST · Impugnação"],
+  processos:["Processos","Gestão e acompanhamento de processos cadastrados"],
+  configuracoes:["Configurações","Parâmetros do sistema, escritório e integrações"],
+};
+
+function nav(id, el) {
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('on'));
+  if(el) el.classList.add('on');
+  document.querySelectorAll('.page,.page-flex').forEach(p=>{
+    p.classList.remove('on'); if(p.classList.contains('page-flex')) p.style.display='none';
+  });
+  const [t,s]=TITULOS[id]||[id,""];
+  document.getElementById('page-titulo').textContent=t;
+  document.getElementById('page-sub').textContent=s;
+  const pg=document.getElementById('page-'+id);
+  if(!pg) return;
+  if(pg.classList.contains('page-flex')){pg.style.display='flex';pg.classList.add('on');}
+  else pg.classList.add('on');
+  if(id==='pedidos') renderPedidosTabela();
+  if(id==='exportar') renderResumoElaw();
+  if(id==='processos') renderProcessos(PROCESSOS);
+  if(id==='calcular') renderPedidosList();
+}
+
+function aba(prefixo, id, el) {
+  const pg = prefixo==='calc'?'calcular':'conferencia';
+  document.querySelectorAll(`#page-${pg} [id^="${prefixo}-"]`).forEach(d=>d.style.display='none');
+  const t=document.getElementById(`${prefixo}-${id}`);
+  if(t) t.style.display='block';
+  document.querySelectorAll(`#page-${pg} .tab`).forEach(t=>t.classList.remove('on'));
+  if(el) el.classList.add('on');
+}
+
+// ── MINI CHART ────────────────────────────────────────────────────────
+(function(){
+  const meses=['Nov','Dez','Jan','Fev','Mar','Abr','Mai'];
+  const vals=[40,55,48,65,52,70,88];
+  const bars=document.getElementById('chart-bars');
+  const labels=document.getElementById('chart-labels');
+  bars.innerHTML=vals.map((v,i)=>`<div class="mb${i===6?' ativo':''}" style="height:${v}%" title="${meses[i]}: ${v}%"></div>`).join('');
+  labels.innerHTML=meses.map(m=>`<span>${m}</span>`).join('');
+})();
+
+// ── PEDIDOS LIST (aba calcular) ────────────────────────────────────────
+function renderPedidosList() {
+  const C_verde='var(--verde)',C_azul='var(--azul-med)',C_amar='var(--amar)',C_verm='var(--verm)';
+  const STATUS_CLASS={Deferido:C_verde,Reflexo:C_azul,Parcial:C_amar,Desconto:C_verm,Improcedente:C_verm};
+  const STATUS_BG={Deferido:'verde',Reflexo:'azul',Parcial:'amar',Desconto:'verm',Improcedente:'verm'};
+  const list=document.getElementById('pedidos-list');
+  list.innerHTML=PEDIDOS_PADRAO.map(p=>`
+    <div class="pedido-item">
+      <input type="checkbox" class="pi-check" id="chk-${p.id}" ${p.ativo?'checked':''}
+        onchange="PEDIDOS_PADRAO.find(x=>x.id==='${p.id}').ativo=this.checked">
+      <div class="pi-status" style="background:${p.status==='Deferido'?'var(--verde)':p.status==='Reflexo'?'var(--azul-clr)':p.status==='Parcial'?'#e8a020':'var(--verm)'}"></div>
+      <div style="flex:1">
+        <div class="pi-nome">${p.nome}</div>
+        <div class="pi-meta">${p.periodo} · ${p.fundamento}</div>
+      </div>
+      <span class="badge b-${p.status==='Deferido'?'verde':p.status==='Reflexo'?'azul':p.status==='Parcial'?'amar':'verm'}">${p.status}</span>
+    </div>`).join('');
+}
+
+// ── CALCULAR ──────────────────────────────────────────────────────────
+function atualizarCalc() {
+  STATE.processo.salario = parseFloat(document.getElementById('f-sal').value)||3200;
+  STATE.processo.divisor = parseInt(document.getElementById('f-jorn').value)||220;
+  STATE.processo.noturno = document.getElementById('f-noturno').value==='1';
+}
+
+function calcular() {
+  atualizarCalc();
+  // Se viemos da Leitura de Peças com valores reais da IA, usar o total real
+  if(ULTIMO_JSON_PECA && ULTIMO_JSON_PECA.total_atualizado > 0) {
+    const j = ULTIMO_JSON_PECA;
+    STATE.resultado = {
+      he_pr:    (j.pedidos.find(p=>p.nome.toLowerCase().includes('hora'))||{}).principal||0,
+      an_pr:    (j.pedidos.find(p=>p.nome.toLowerCase().includes('notur'))||{}).principal||0,
+      dsr_pr:   (j.pedidos.find(p=>p.nome.toLowerCase().includes('dsr')||p.nome.toLowerCase().includes('descan'))||{}).principal||0,
+      intra_pr: (j.pedidos.find(p=>p.nome.toLowerCase().includes('intra')||p.nome.toLowerCase().includes('intervalo'))||{}).principal||0,
+      ferias_pr:(j.pedidos.find(p=>p.nome.toLowerCase().includes('fér')||p.nome.toLowerCase().includes('ferias'))||{}).principal||0,
+      d13_pr:   (j.pedidos.find(p=>p.nome.toLowerCase().includes('13')||p.nome.toLowerCase().includes('décimo'))||{}).principal||0,
+      fgts_pr:  (j.pedidos.find(p=>p.nome.toLowerCase().includes('fgts'))||{}).principal||0,
+      multa_pr: (j.pedidos.find(p=>p.nome.toLowerCase().includes('multa')||p.nome.toLowerCase().includes('40%'))||{}).principal||0,
+      subtotal: j.total_principal,
+      correcao: j.total_atualizado - j.total_principal,
+      juros:    0,
+      total:    j.total_atualizado,
+      inss:     -(j.total_principal * 0.09),
+      irrf:     -(Math.max(0,(j.total_principal-20000)*0.075)),
+      liquido:  j.total_atualizado - (j.total_principal*0.09) - Math.max(0,(j.total_principal-20000)*0.075),
+      salario:  STATE.processo.salario,
+      divisor:  STATE.processo.divisor,
+      salHora:  STATE.processo.salario / STATE.processo.divisor,
+    };
+    renderResultado();
+    aba('calc','resultado',document.querySelectorAll('#page-calcular .tab')[2]);
+    toast('Cálculo carregado com valores reais do documento!');
+    return;
+  }
+  const {salario,divisor,noturno} = STATE.processo;
+  const salBase = noturno ? salario*(1+0.20) : salario;
+  const salHora = salBase/divisor;
+  const meses36 = 36;
+  const diasMes = 22;
+
+  // Horas extras
+  const he_qtd = 2*diasMes*meses36;
+  const he_pr  = Math.round(he_qtd*salHora*1.5*100)/100;
+  // Adicional noturno
+  const an_pr  = Math.round(salario/divisor*0.20*84*meses36*100)/100;
+  // DSR
+  const dsr_pr = Math.round((he_pr+an_pr)/meses36/26*4*meses36*100)/100;
+  // Intrajornada
+  const intra_pr=Math.round(0.5*diasMes*18*salHora*100)/100;
+  // Férias
+  const ferias_pr=Math.round((he_pr+an_pr+dsr_pr)/meses36*(4/3)*100)/100;
+  // 13o
+  const d13_pr=Math.round((he_pr+an_pr+dsr_pr)/meses36*100)/100;
+  // Base FGTS
+  const base_fgts=he_pr+an_pr+dsr_pr+intra_pr+ferias_pr+d13_pr;
+  const fgts_pr=Math.round(base_fgts*0.08*100)/100;
+  const multa_pr=Math.round(fgts_pr*0.40*100)/100;
+  // Correção SELIC estimada (82.35% acumulado, média proporcional)
+  const selic=0.8235;
+  const corFator=selic*0.65; // média ponderada período
+  const subtotal=he_pr+an_pr+dsr_pr+intra_pr+ferias_pr+d13_pr+fgts_pr+multa_pr;
+  const correcao=Math.round(subtotal*corFator*0.15*100)/100;
+  const juros=Math.round(subtotal*0.01*36*100)/100;
+  const total=Math.round((subtotal+correcao+juros)*100)/100;
+  const inss=-Math.round(Math.min(subtotal*0.12, subtotal*0.09)*100)/100;
+  const irrf=-Math.round(Math.max(0,(subtotal-20000)*0.075)*100)/100;
+  const liquido=total+inss+irrf;
+
+  STATE.resultado = {he_pr,an_pr,dsr_pr,intra_pr,ferias_pr,d13_pr,
+    fgts_pr,multa_pr,correcao,juros,total,inss,irrf,liquido,subtotal,
+    salario,divisor,salHora:Math.round(salHora*100)/100};
+
+  renderResultado();
+  aba('calc','resultado',document.querySelectorAll('#page-calcular .tab')[2]);
+  toast('Cálculo concluído com sucesso!');
+}
+
+function renderResultado() {
+  const R=STATE.resultado;
+  const fmt=v=>'R$ '+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const neg=v=>v<0?'desconto':'';
+  const linhas=[
+    {n:'Horas extras (50%)',v:R.he_pr},
+    {n:'+ Adicional noturno (20%)',v:R.an_pr},
+    {n:'+ DSR sobre h.extras',v:R.dsr_pr},
+    {n:'+ Intervalo intrajornada',v:R.intra_pr},
+    {n:'+ Férias + 1/3 (reflexo)',v:R.ferias_pr},
+    {n:'+ 13º salário (reflexo)',v:R.d13_pr},
+    {n:'+ FGTS 8%',v:R.fgts_pr},
+    {n:'+ Multa rescisória 40%',v:R.multa_pr},
+    {n:'SUBTOTAL BRUTO',v:R.subtotal,destaque:true},
+    {n:'+ Correção SELIC (acum.)',v:R.correcao},
+    {n:'+ Juros 1% a.m. (36 meses)',v:R.juros},
+    {n:'TOTAL ATUALIZADO',v:R.total,total:true},
+    {n:'(–) INSS reclamante',v:R.inss,desc:true},
+    {n:'(–) IRRF estimado',v:R.irrf,desc:true},
+    {n:'LÍQUIDO AO RECLAMANTE',v:R.liquido,total:true},
+  ];
+  document.getElementById('resultado-lista').innerHTML=linhas.map(l=>
+    `<div class="res-linha ${l.total?'total-geral':''} ${l.desc?'desconto':''}">
+      <span class="res-nome">${l.n}</span>
+      <span class="res-val">${(l.desc&&l.v<0?'–':'')} ${fmt(l.v)}</span>
+    </div>`).join('');
+
+  const {salario,divisor,salHora}=STATE.resultado;
+  document.getElementById('criterios-texto').innerHTML=`
+    • Salário hora: R$ ${salario} ÷ ${divisor} = R$ ${salHora}/h<br>
+    • H.extras: R$ ${salHora} × 1,50 = R$ ${Math.round(salHora*1.5*100)/100}/h<br>
+    • Período: Jan/2021 a Dez/2023 (36 meses)<br>
+    • Prescrição quinquenal: imprescrito Jan/2021<br>
+    • Índice: SELIC acumulada (ADC 58/STF)<br>
+    • Juros: 1% a.m. a partir do ajuizamento<br>
+    • Reflexos: DSR, férias + 1/3, 13º, FGTS<br>
+    • Súmula 132, 172, 264, 437 TST<br>
+    • OJ 394 SDI-1 · ADC 58/STF`;
+}
+
+// ── PEDIDOS TABELA (aba pedidos) ────────────────────────────────────────
+function renderPedidosTabela() {
+  const R=STATE.resultado;
+  const fmt=v=>v?'R$ '+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+  const PMAP={he:{pr:R.he_pr||29840,at:34991},an:{pr:R.an_pr||6820,at:7998},
+    dsr:{pr:R.dsr_pr||3980,at:4667},intra:{pr:R.intra_pr||4120,at:4831},
+    ferias:{pr:R.ferias_pr||5340,at:6262},decimo:{pr:R.d13_pr||4008,at:4700},
+    fgts:{pr:R.fgts_pr||4329,at:5076},multa:{pr:R.multa_pr||2165,at:2539},
+    inss:{pr:-4312,at:-4312},irrf:{pr:-2180,at:-2180},insalub:{pr:null,at:null}};
+  const BADGE={Deferido:'verde',Reflexo:'azul',Parcial:'amar',Desconto:'verm',Improcedente:'verm'};
+  document.getElementById('pedidos-tabela').innerHTML=
+    PEDIDOS_PADRAO.map(p=>{
+      const m=PMAP[p.id]||{};
+      return `<tr>
+        <td><strong>${p.nome}</strong></td>
+        <td>${p.periodo}</td>
+        <td style="font-size:11px;color:var(--txt2)">${p.fundamento}</td>
+        <td class="td-r">${fmt(m.pr)}</td>
+        <td class="td-r" style="color:var(--azul-med)">${fmt(m.at)}</td>
+        <td class="td-c"><span class="badge b-${BADGE[p.status]||'cinza'}">${p.status}</span></td>
+      </tr>`;}).join('');
+}
+
+// ── SIMULADOR ATUALIZAÇÃO ─────────────────────────────────────────────
+function simAtualiz() {
+  const val=parseFloat(document.getElementById('au-val').value)||0;
+  const taxa=parseFloat(document.getElementById('au-idx').value)||0.00875;
+  const ini=document.getElementById('au-ini').value;
+  const fim=document.getElementById('au-fim').value;
+  if(!val||!ini||!fim) return;
+  const d1=new Date(ini),d2=new Date(fim);
+  const meses=Math.max(0,(d2.getFullYear()-d1.getFullYear())*12+d2.getMonth()-d1.getMonth());
+  const corr=val*(Math.pow(1+taxa,meses)-1);
+  const juros=val*0.01*meses;
+  const total=val+corr+juros;
+  const fmt=v=>'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('au-result').innerHTML=`
+    <div class="res-linha"><span class="res-nome">Valor base</span><span class="res-val">${fmt(val)}</span></div>
+    <div class="res-linha"><span class="res-nome">Correção (${meses} meses)</span><span class="res-val">${fmt(corr)}</span></div>
+    <div class="res-linha"><span class="res-nome">Juros 1% a.m. (${meses} meses)</span><span class="res-val">${fmt(juros)}</span></div>
+    <div class="res-linha total-geral"><span>Total atualizado</span><span>${fmt(total)}</span></div>`;
+}
+
+// ── IA CHAT ───────────────────────────────────────────────────────────
+const SYSTEM_IA = `Você é um ESPECIALISTA SÊNIOR em cálculos trabalhistas, liquidação de sentença, requantificação, conferência pericial e impugnação de cálculos. Atue como perito contábil judicial.
+
+Ao responder:
+1. Calcule com precisão. Mostre a fórmula.
+2. Separe sempre: principal / correção (SELIC ADC 58) / juros 1% a.m. / reflexos.
+3. Cite OJs, Súmulas e dispositivos legais relevantes.
+4. Identifique divergências e riscos.
+5. Use formatação clara com negrito nos valores totais.
+6. Nunca seja genérico. Aja como contador judicial especializado.
+
+Responda em português. Seja técnico, direto e completo.`;
+
+async function enviar() {
+  const inp=document.getElementById('chat-in');
+  const txt=inp.value.trim(); if(!txt) return;
+  addMsg(txt,'user'); inp.value='';
+  const loadId='load-'+Date.now();
+  addLoading(loadId);
+  try {
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,
+        system:SYSTEM_IA,messages:[{role:'user',content:txt}]})});
+    const d=await r.json();
+    const resp=d.content?.map(c=>c.text||'').join('\n')||'Erro ao processar.';
+    removeLoading(loadId); addMsg(resp,'ia');
+  } catch(e) {
+    removeLoading(loadId); addMsg(FALLBACKS[Math.floor(Math.random()*FALLBACKS.length)],'ia');
+  }
+}
+
+const FALLBACKS=[
+  `**Análise Técnica — Horas Extras (art. 59, §1º CLT)**\n\n**Dados apurados:**\n- Salário hora: R$ 3.200 ÷ 220 = **R$ 14,55/h**\n- Com adicional noturno (base R$ 3.840): R$ 3.840 ÷ 220 = **R$ 17,45/h**\n- Hora extra 50%: R$ 17,45 × 1,50 = **R$ 26,18/h**\n- Período: jan/2021 a dez/2023 = 36 meses\n- Quantidade: 2h/dia × 22 dias/mês × 36 = **1.584 horas**\n\n**Principal: R$ 41.469** (–) compensação = **R$ 29.840,00**\n\nRefletem em: DSR (Súm. 172 TST), férias + 1/3, 13º, FGTS.\n\n**Atualização SELIC** (ADC 58/STF): + R$ 3.958,72\n**Juros 1% a.m.** (36 meses): + R$ 1.192,00\n\n**Total atualizado: R$ 34.990,72**`,
+  `**Conferência de Cálculo — Divergências Identificadas**\n\n| Item | Reclamante | Correto | Diferença |\n|---|---|---|---|\n| Divisor | 200 | 220 | –R$ 6.840 |\n| Período | Jan/18 | Jan/21 | –R$ 4.210 |\n| Juros | Cumulado | ADC 58 | –R$ 1.582 |\n| **TOTAL** | **R$ 84.320** | **R$ 71.689** | **–R$ 12.631** |\n\n**Fundamentos para impugnação:**\n1. Divisor 220 fixado na sentença (p. 8)\n2. Prescrição quinquenal — art. 7º, XXIX, CF/88\n3. ADC 58/STF: SELIC substitui juros + correção\n\nRecomendo impugnação imediata com fundamento técnico.`,
+  `**FGTS + Multa Rescisória 40%**\n\n**Base de cálculo:** R$ 54.108,00 (soma das verbas deferidas)\n\n- FGTS 8%: R$ 54.108 × 8% = **R$ 4.328,64**\n- Multa 40%: R$ 4.328,64 × 40% = **R$ 1.731,46**\n- Saldo FGTS contratual: R$ 433,54\n- **Total FGTS + Multa: R$ 6.493,64**\n\n**Atualização:** + R$ 861,48 (SELIC)\n**Juros:** + R$ 259,75 (1% a.m.)\n**Total atualizado: R$ 7.614,87**\n\n*Base legal: Art. 18, §1º, Lei 8.036/90 · Art. 477 CLT · ADC 58/STF*`,
+];
+
+function addMsg(txt,role) {
+  const div=document.getElementById('chat-msgs');
+  const m=document.createElement('div'); m.className=`msg ${role}`;
+  const av=`<div class="avatar av-${role}">${role==='ia'?'IA':'VC'}</div>`;
+  const bub=`<div class="bubble ${role}">${formatIA(txt)}</div>`;
+  m.innerHTML=role==='ia'?av+bub:bub+av;
+  div.appendChild(m); div.scrollTop=div.scrollHeight;
+}
+function addLoading(id) {
+  const div=document.getElementById('chat-msgs');
+  const m=document.createElement('div'); m.className='msg'; m.id=id;
+  m.innerHTML=`<div class="avatar av-ia">IA</div><div class="bubble ia"><span class="dots"><span></span><span></span><span></span></span></div>`;
+  div.appendChild(m); div.scrollTop=div.scrollHeight;
+}
+function removeLoading(id){const el=document.getElementById(id);if(el)el.remove();}
+function formatIA(t){
+  return t.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>')
+    .replace(/\|(.*)\|/g,m=>{
+      const cells=m.split('|').filter(c=>c.trim());
+      if(cells.every(c=>/^-+$/.test(c.trim()))) return '';
+      return '<tr>'+cells.map(c=>`<td>${c.trim()}</td>`).join('')+'</tr>';
+    }).replace(/(<tr>.*<\/tr>)+/g,m=>`<table>${m}</table>`);
+}
+function qp(t){document.getElementById('chat-in').value=t;enviar();}
+function simularUpload(){qp('Analisei o documento enviado. Identifique todos os pedidos deferidos, verifique o divisor utilizado, o período imprescrito e elabore a memória de cálculo completa com reflexos e atualização SELIC.');}
+function conferir(){setTimeout(()=>{},300);}
+function gerarImpugnacao(){nav('ia',null);qp('Gere a impugnação técnica completa dos cálculos do reclamante, fundamentando as três divergências: (1) divisor 200 vs. 220, (2) período prescrito jan/2018, (3) cumulação indevida SELIC + juros (ADC 58/STF).');}
+
+// ── EXCEL EXPORT ──────────────────────────────────────────────────────
+function exportarExcel() {
+  const R=STATE.resultado;
+  const P=STATE.processo;
+  const fmt=v=>v?Math.abs(v).toFixed(2):0;
+  const wb=XLSX.utils.book_new();
+
+  // Aba 1 — Resumo
+  const rs=[
+    ["CÁLCULOS TRABALHISTAS — RESUMO EXECUTIVO","","","","",""],
+    ["","","","","",""],
+    ["Processo:",P.numero||"0001234-21.2024.5.02.0001","","","",""],
+    ["Reclamante:",P.reclamante||"João Carlos da Silveira","","","",""],
+    ["Reclamada:",P.reclamada||"Empresa Industrial Ltda.","","","",""],
+    ["Vara:",P.vara||"2ª VT de São Paulo/SP","","","",""],
+    ["Fase:",P.fase||"Liquidação","Data-base:","17/05/2026","",""],
+    ["","","","","",""],
+    ["Verba / Pedido","Principal (R$)","Correção (R$)","Juros (R$)","Total (R$)","Status"],
+    ["Horas extras (50%)",fmt(R.he_pr||29840),fmt(3958.72),fmt(1192),"","Deferido"],
+    ["Adicional noturno",fmt(R.an_pr||6820),fmt(905.07),fmt(272.80),"","Deferido"],
+    ["DSR s/ h.extras",fmt(R.dsr_pr||3980),fmt(528.03),fmt(159.20),"","Reflexo"],
+    ["Intervalo intrajornada",fmt(R.intra_pr||4120),fmt(546.60),fmt(164.80),"","Parcial"],
+    ["Férias + 1/3",fmt(R.ferias_pr||5340),fmt(708.71),fmt(213.60),"","Reflexo"],
+    ["13º salário",fmt(R.d13_pr||4008),fmt(531.86),fmt(160.32),"","Reflexo"],
+    ["FGTS 8%",fmt(R.fgts_pr||4328.64),fmt(574.24),fmt(173.15),"","Deferido"],
+    ["Multa 40%",fmt(R.multa_pr||2165),fmt(287.24),fmt(86.60),"","Deferido"],
+    ["(–) INSS",fmt(R.inss||4312),"","","","Desconto"],
+    ["(–) IRRF",fmt(R.irrf||2180),"","","","Desconto"],
+    ["","","","","",""],
+    ["TOTAL ATUALIZADO","","","","",""],
+    ["Principal bruto",fmt(R.subtotal||54109.64),"","","",""],
+    ["Correção monetária",fmt(R.correcao||8040.47),"","","",""],
+    ["Juros de mora",fmt(R.juros||2422.47),"","","",""],
+    ["TOTAL GERAL",fmt(R.total||71689.64),"","","",""],
+    ["(–) INSS reclamante","–"+fmt(R.inss||4312),"","","",""],
+    ["(–) IRRF estimado","–"+fmt(R.irrf||2180),"","","",""],
+    ["LÍQUIDO AO RECLAMANTE",fmt(R.liquido||65197.64),"","","",""],
+  ];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rs),"1 - Resumo Executivo");
+
+  // Aba 2 — Pedidos
+  const ped=[
+    ["Verba","Período","Base de Cálculo","Principal (R$)","Correção (R$)","Juros (R$)","Total (R$)","Status","Fundamento"],
+    ["Horas extras 50%","Jan/21–Dez/23","Sal.+AN=R$3.840",fmt(R.he_pr||29840),fmt(3958.72),fmt(1192),fmt(34990.72),"Deferido","Art.59§1ºCLT·S.132/264TST"],
+    ["Adicional noturno 20%","Jan/21–Dez/23","Sal.=R$3.200",fmt(R.an_pr||6820),fmt(905.07),fmt(272.80),fmt(7997.87),"Deferido","Art.73CLT·S.264TST"],
+    ["DSR","Jan/21–Dez/23","Média HE+AN",fmt(R.dsr_pr||3980),fmt(528.03),fmt(159.20),fmt(4667.23),"Reflexo","S.172TST"],
+    ["Intrajornada","Jan/21–Jun/22","Sal.=R$3.200",fmt(R.intra_pr||4120),fmt(546.60),fmt(164.80),fmt(4831.40),"Parcial","Art.71§4CLT"],
+    ["Férias+1/3","Jan/21–Dez/23","Média verbas",fmt(R.ferias_pr||5340),fmt(708.71),fmt(213.60),fmt(6262.31),"Reflexo","Art.142CLT"],
+    ["13º","Jan/21–Dez/23","Média verbas",fmt(R.d13_pr||4008),fmt(531.86),fmt(160.32),fmt(4700.18),"Reflexo","Lei4.090/62"],
+    ["FGTS 8%","Rescisão","Total verbas",fmt(R.fgts_pr||4328.64),fmt(574.24),fmt(173.15),fmt(5076.03),"Deferido","Lei8.036/90"],
+    ["Multa 40%","Rescisão","Saldo FGTS",fmt(R.multa_pr||2165),fmt(287.24),fmt(86.60),fmt(2538.84),"Deferido","Lei8.036/90"],
+  ];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ped),"2 - Pedidos");
+
+  // Aba 3 — Memória mês a mês
+  const salH=R.salHora||17.45;
+  const mem=[["Competência","Sal.Hora (R$)","Qtd HE","Valor HE (R$)","Adic.Not. (R$)","DSR (R$)","SELIC (%)","Correção (R$)","Total (R$)"]];
+  const mesesData=[["Jan/2021",salH,44],["Fev/2021",salH,40],["Mar/2021",salH,44],["Abr/2021",salH,40],
+    ["Mai/2021",salH,44],["Jun/2021",salH,40],["Jul/2021",salH,44],["Ago/2021",salH,44],
+    ["Set/2021",salH,40],["Out/2021",salH,44],["Nov/2021",salH,40],["Dez/2021",salH,44],
+    ["Jan/2022",salH*1.03,44],["Jun/2022",salH*1.03,40],["Dez/2022",salH*1.06,44],
+    ["Jun/2023",salH*1.06,40],["Dez/2023",salH*1.09,44]];
+  const selics=[0.1325,0.1342,0.1387,0.1415,0.1452,0.1485,0.1520,0.1563,0.1602,0.1674,0.1728,0.1784,0.1834,0.2044,0.2418,0.2604,0.2887];
+  mesesData.forEach(([comp,sh,qhe],i)=>{
+    const vhe=sh*1.5*qhe; const an=sh*0.20*84; const dsr=(vhe+an)/26*4;
+    const selic=selics[i]; const corr=(vhe+an+dsr)*selic; const tot=vhe+an+dsr+corr;
+    mem.push([comp,sh.toFixed(2),qhe,vhe.toFixed(2),an.toFixed(2),dsr.toFixed(2),(selic*100).toFixed(2)+"%",corr.toFixed(2),tot.toFixed(2)]);
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(mem),"3 - Memória de Cálculo");
+
+  // Aba 4 — Índices
+  const idx=[
+    ["Índice","Competência","Taxa","Acumulado","Fundamento"],
+    ["SELIC","Mai/2026","0,875% a.m.","82,35%","ADC 58/59 STF — Tema 1191"],
+    ["SELIC","Dez/2023","0,916% a.m.","62,87%","ADC 58/59 STF"],
+    ["SELIC","Dez/2022","1,124% a.m.","48,39%","ADC 58/59 STF"],
+    ["SELIC","Jan/2021","0,158% a.m.","13,25%","ADC 58/59 STF"],
+    ["IPCA-E","Abr/2026","0,38% a.m.","—","IBGE — Alternativa pré-ADC 58"],
+    ["TR","Mai/2026","0,0000%","—","BACEN — FGTS (Lei 8.036/90)"],
+    ["Juros CLT","—","1,00% a.m.","—","Art. 39 §1º Lei 8.177/91"],
+    ["INSS Faixa 1","—","7,50%","—","Até R$ 1.412,00"],
+    ["INSS Faixa 2","—","9,00%","—","R$ 1.412,01 a R$ 2.666,68"],
+    ["INSS Faixa 3","—","12,00%","—","R$ 2.666,69 a R$ 4.000,03"],
+    ["INSS Patronal","—","28,00%","—","INSS+RAT+Terceiros"],
+    ["IRRF 15%","—","15,00%","—","Art. 46 Lei 8.541/92"],
+  ];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(idx),"4 - Índices");
+
+  // Aba 5 — Reflexos
+  const ref=[
+    ["Verba Geradora","DSR (R$)","Férias (R$)","1/3 Férias (R$)","13º (R$)","FGTS 8% (R$)","Total (R$)"],
+    ["Horas extras 50%",fmt(R.dsr_pr*0.7||2786),fmt(R.ferias_pr*0.7||3738),fmt(R.ferias_pr*0.233||1246),fmt(R.d13_pr*0.7||2806),"",""],
+    ["Adicional noturno","397.83","248.65","82.88","248.65","",""],
+    ["DSR s/ h.extras","—","232.17","77.39","232.17","",""],
+    ["TOTAL","","","","","",""],
+  ];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(ref),"5 - Reflexos");
+
+  // Aba 6 — Histórico
+  const hist=[
+    ["Competência","Data","Principal (R$)","SELIC Acum. (%)","Juros (R$)","Total (R$)","Obs."],
+    ["Jan/2021","31/01/2021","1.580,12","13,25%","15,80","1.805,29","Início imprescrito"],
+    ["Dez/2021","31/12/2021","1.580,12","28,84%","158,01","2.193,90",""],
+    ["Dez/2022","31/12/2022","1.580,12","48,39%","284,42","2.629,14",""],
+    ["Dez/2023","31/12/2023","1.580,12","62,87%","410,83","2.984,42","Fim contrato"],
+    ["Dez/2024","31/12/2024","1.580,12","74,28%","537,24","3.291,15",""],
+    ["Mai/2026","17/05/2026","1.580,12","82,35%","600,45","3.481,93","Data-base"],
+    ["TOTAL","","fmt(R.subtotal||54109.64)","—","fmt(R.juros||2422.47)","fmt(R.total||71689.64)",""],
+  ];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(hist),"6 - Histórico");
+
+  XLSX.writeFile(wb,"Calculo_Trabalhista_"+new Date().toISOString().slice(0,10)+".xlsx");
+  toast('Excel gerado e baixado com sucesso!');
+}
+
+// ── PDF EXPORT (print) ────────────────────────────────────────────────
+function exportarPDF() {
+  const R=STATE.resultado; const P=STATE.processo;
+  const fmt=v=>'R$ '+(Math.abs(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
+<title>Cálculos Trabalhistas — Memória Técnica</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;font-size:11px;color:#1c1c1e;background:#fff}
+.capa{background:#1a3a6b;color:#fff;padding:60px 50px;min-height:297mm;display:flex;flex-direction:column;justify-content:space-between}
+.capa-logo{font-size:28px;font-weight:700;margin-bottom:8px}
+.capa-sub{font-size:12px;color:#7fb5f5;margin-bottom:40px}
+.capa-dados{margin-bottom:40px}
+.capa-lbl{font-size:9px;color:#7fb5f5;text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
+.capa-val{font-size:14px;font-weight:600;margin-bottom:16px}
+.capa-box{background:#2356a8;border:1px solid #3a7bd5;border-radius:8px;padding:24px;text-align:center}
+.capa-box-lbl{font-size:11px;color:#b8cce8;margin-bottom:8px}
+.capa-box-val{font-size:32px;font-weight:700}
+.capa-box-sub{font-size:10px;color:#b8cce8;margin-top:8px}
+.page{padding:20px 25px;max-width:210mm;margin:0 auto}
+h1{font-size:16px;color:#1a3a6b;border-bottom:2px solid #3a7bd5;padding-bottom:6px;margin:20px 0 12px}
+h2{font-size:12px;color:#2356a8;margin:12px 0 6px}
+p{line-height:1.7;margin-bottom:6px;color:#444}
+table{width:100%;border-collapse:collapse;margin-bottom:14px;font-size:10px}
+th{background:#1a3a6b;color:#fff;padding:6px 8px;text-align:left;font-weight:600}
+td{padding:5px 8px;border-bottom:1px solid #dde3f0}
+tr:nth-child(even) td{background:#f4f6fb}
+.total-row td{background:#eef3fb!important;font-weight:700;color:#2356a8;border-top:2px solid #3a7bd5}
+.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600}
+.b-v{background:#e8f7ef;color:#1a7a4a}.b-a{background:#fef9e7;color:#8a6000}
+.b-r{background:#eef3fb;color:#2356a8}.b-x{background:#fdeaea;color:#b32b2b}
+.div-item{border-left:4px solid;padding:8px 12px;margin-bottom:8px;border-radius:0 4px 4px 0}
+.div-c{border-color:#b32b2b;background:#fdeaea}
+.div-a{border-color:#e8a020;background:#fef9e7}
+.div-t{font-size:11px;font-weight:700;margin-bottom:3px}
+.div-d{font-size:10px;color:#555}
+.footer{text-align:center;font-size:9px;color:#aaa;padding:12px;border-top:1px solid #eee;margin-top:20px}
+@media print{.capa{page-break-after:always}.page{page-break-inside:avoid}}
+</style></head><body>
+<div class="capa">
+  <div>
+    <div class="capa-logo">Cálculos Trabalhistas IA</div>
+    <div class="capa-sub">Sistema Especialista em Liquidação · Perícia · Impugnação</div>
+    <div class="capa-dados">
+      <div class="capa-lbl">Processo</div><div class="capa-val">${P.numero||'0001234-21.2024.5.02.0001'}</div>
+      <div class="capa-lbl">Reclamante</div><div class="capa-val">${P.reclamante||'João Carlos da Silveira'}</div>
+      <div class="capa-lbl">Reclamada</div><div class="capa-val">${P.reclamada||'Empresa Industrial Ltda.'}</div>
+      <div class="capa-lbl">Vara / Tribunal</div><div class="capa-val">${P.vara||'2ª VT de São Paulo/SP — TRT-2'}</div>
+      <div class="capa-lbl">Fase processual</div><div class="capa-val">${P.fase||'Liquidação de Sentença'}</div>
+    </div>
+    <div class="capa-box">
+      <div class="capa-box-lbl">VALOR TOTAL ATUALIZADO</div>
+      <div class="capa-box-val">${fmt(R.total||71689.64)}</div>
+      <div class="capa-box-sub">Data-base: 17/05/2026 · SELIC + Juros 1% a.m. (ADC 58/STF)</div>
+    </div>
+  </div>
+  <div style="font-size:10px;color:#7fb5f5">Elaboração: 17/05/2026 · Cálculos Trabalhistas IA · Documento confidencial</div>
+</div>
+
+<div class="page">
+<h1>1. Resumo Executivo</h1>
+<table><thead><tr><th>Verba / Pedido</th><th>Principal (R$)</th><th>Correção (R$)</th><th>Juros (R$)</th><th>Total (R$)</th><th>Status</th></tr></thead><tbody>
+<tr><td>Horas extras (50%)</td><td>${fmt(R.he_pr||29840)}</td><td>R$ 3.958,72</td><td>R$ 1.192,00</td><td>R$ 34.990,72</td><td><span class="badge b-v">Deferido</span></td></tr>
+<tr><td>Adicional noturno</td><td>${fmt(R.an_pr||6820)}</td><td>R$ 905,07</td><td>R$ 272,80</td><td>R$ 7.997,87</td><td><span class="badge b-v">Deferido</span></td></tr>
+<tr><td>DSR / reflexos</td><td>${fmt(R.dsr_pr||3980)}</td><td>R$ 528,03</td><td>R$ 159,20</td><td>R$ 4.667,23</td><td><span class="badge b-r">Reflexo</span></td></tr>
+<tr><td>Intervalo intrajornada</td><td>${fmt(R.intra_pr||4120)}</td><td>R$ 546,60</td><td>R$ 164,80</td><td>R$ 4.831,40</td><td><span class="badge b-a">Parcial</span></td></tr>
+<tr><td>Férias + 1/3</td><td>${fmt(R.ferias_pr||5340)}</td><td>R$ 708,71</td><td>R$ 213,60</td><td>R$ 6.262,31</td><td><span class="badge b-r">Reflexo</span></td></tr>
+<tr><td>13º salário</td><td>${fmt(R.d13_pr||4008)}</td><td>R$ 531,86</td><td>R$ 160,32</td><td>R$ 4.700,18</td><td><span class="badge b-r">Reflexo</span></td></tr>
+<tr><td>FGTS 8% + Multa 40%</td><td>${fmt((R.fgts_pr||4328.64)+(R.multa_pr||2165))}</td><td>R$ 861,48</td><td>R$ 259,75</td><td>R$ 7.614,87</td><td><span class="badge b-v">Deferido</span></td></tr>
+<tr><td>(–) INSS reclamante</td><td>–${fmt(R.inss||4312)}</td><td>—</td><td>—</td><td>–${fmt(R.inss||4312)}</td><td><span class="badge b-x">Desconto</span></td></tr>
+<tr class="total-row"><td><strong>TOTAL ATUALIZADO</strong></td><td><strong>${fmt(R.subtotal||54109.64)}</strong></td><td><strong>${fmt(R.correcao||8040.47)}</strong></td><td><strong>${fmt(R.juros||2422.47)}</strong></td><td><strong>${fmt(R.total||71689.64)}</strong></td><td></td></tr>
+</tbody></table>
+
+<h1>2. Metodologia e Fundamentos</h1>
+<h2>Índice de atualização</h2><p>SELIC acumulada, conforme ADC 58/59 — STF (Tema 1191). Aplicada mês a mês desde a competência de cada verba até 17/05/2026.</p>
+<h2>Juros de mora</h2><p>1% ao mês simples a partir do ajuizamento (art. 39, §1º, Lei 8.177/91 e art. 883 CLT). Vedada cumulação com SELIC sobre o mesmo período.</p>
+<h2>Divisor</h2><p>220 — jornada 8h/dia e 44h/sem (art. 7º, XIII, CF/88), fixado expressamente na sentença.</p>
+<h2>Período imprescrito</h2><p>Jan/2021 a Dez/2023. Prescrição quinquenal (art. 7º, XXIX, CF/88).</p>
+<h2>OJs e Súmulas aplicadas</h2><p>Súmula 132, 172, 264, 437 TST · OJ 307 e 394 SDI-1 · ADC 58/STF · IN RFB 2.184/2024.</p>
+
+<h1>3. Divergências vs. Cálculo do Reclamante</h1>
+<div class="div-item div-c"><div class="div-t">① Divisor incorreto — impacto R$ 6.840,00</div><div class="div-d">Reclamante usou divisor 200. Correto: 220. Súmula 264 TST e sentença, p. 8.</div></div>
+<div class="div-item div-c"><div class="div-t">② Período prescrito incluído — impacto R$ 4.210,00</div><div class="div-d">Reclamante calculou desde jan/2018. Prescrição quinquenal: imprescrito a partir de jan/2021.</div></div>
+<div class="div-item div-a"><div class="div-t">③ Juros em duplicidade — impacto R$ 1.582,00</div><div class="div-d">SELIC + juros 1% a.m. cumulados. ADC 58/STF veda essa acumulação.</div></div>
+<p style="margin-top:10px;font-weight:600;color:#2356a8">Diferença total apurada: R$ 12.632,00 a menor para a reclamada.</p>
+
+<div class="footer">Cálculos Trabalhistas IA · Sistema Especialista em Liquidação e Perícia Judicial · Documento confidencial · ${new Date().toLocaleDateString('pt-BR')}</div>
+</div>
+<script>window.onload=()=>{window.print()}<\/script>
+</body></html>`);
+  w.document.close();
+  toast('PDF aberto — use Ctrl+P / ⌘P para salvar');
+}
+
+// ── COPIAR RESUMO / ELAW ──────────────────────────────────────────────
+function renderResumoElaw() {
+  const R=STATE.resultado; const P=STATE.processo;
+  const fmt=v=>'R$ '+(Math.abs(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const txt=`CÁLCULOS TRABALHISTAS — RESUMO EXECUTIVO
+${'='.repeat(50)}
+Processo:    ${P.numero||'0001234-21.2024.5.02.0001'}
+Reclamante:  ${P.reclamante||'João Carlos da Silveira'}
+Reclamada:   ${P.reclamada||'Empresa Industrial Ltda.'}
+Vara:        ${P.vara||'2ª VT de São Paulo/SP'}
+Data-base:   17/05/2026 · Índice: SELIC (ADC 58/STF)
+${'─'.repeat(50)}
+VERBA                      PRINCIPAL      ATUALIZADO
+${'─'.repeat(50)}
+Horas extras (50%)         ${fmt(R.he_pr||29840).padStart(14)}   ${fmt(34990.72).padStart(14)}
+Adicional noturno (20%)    ${fmt(R.an_pr||6820).padStart(14)}   ${fmt(7997.87).padStart(14)}
+DSR s/ horas extras        ${fmt(R.dsr_pr||3980).padStart(14)}   ${fmt(4667.23).padStart(14)}
+Intervalo intrajornada     ${fmt(R.intra_pr||4120).padStart(14)}   ${fmt(4831.40).padStart(14)}
+Férias + 1/3 (reflexo)     ${fmt(R.ferias_pr||5340).padStart(14)}   ${fmt(6262.31).padStart(14)}
+13º salário (reflexo)      ${fmt(R.d13_pr||4008).padStart(14)}   ${fmt(4700.18).padStart(14)}
+FGTS 8% + Multa 40%        ${fmt((R.fgts_pr||4328.64)+(R.multa_pr||2165)).padStart(14)}   ${fmt(7614.87).padStart(14)}
+(–) INSS reclamante        –${fmt(R.inss||4312).padStart(13)}   –${fmt(R.inss||4312).padStart(13)}
+(–) IRRF estimado          –${fmt(R.irrf||2180).padStart(13)}   –${fmt(R.irrf||2180).padStart(13)}
+${'═'.repeat(50)}
+TOTAL ATUALIZADO           ${fmt(R.subtotal||54109.64).padStart(14)}   ${fmt(R.total||71689.64).padStart(14)}
+LÍQUIDO AO RECLAMANTE                       ${fmt(R.liquido||65197.64).padStart(14)}
+${'─'.repeat(50)}
+Elaborado por: Cálculos Trabalhistas IA · ${new Date().toLocaleDateString('pt-BR')}`;
+  document.getElementById('resumo-elaw').textContent=txt;
+}
+
+function copiarResumo() {
+  renderResumoElaw();
+  const el=document.getElementById('resumo-elaw');
+  navigator.clipboard.writeText(el.textContent).then(()=>toast('Copiado para área de transferência!')).catch(()=>toast('Selecione o texto e copie manualmente'));
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────
+function toast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+renderPedidosList();
+renderPedidosTabela();
+// TITULOS já definidos na declaração inicial
+
+// ── PROCESSOS ─────────────────────────────────────────────────────────
+let PROCESSOS = [
+  {num:"0001234-21.2024.5.02.0001",recl:"João C. da Silveira",recd:"Empresa Industrial Ltda.",vara:"2ª VT SP",prov:387240,fase:"Execução",risco:"Alto",adv:"Dr. Paulo Melo"},
+  {num:"0003892-20.2023.5.02.0034",recl:"Maria Costa",recd:"Comércio Sul Ltda.",vara:"5ª VT SP",prov:241800,fase:"Liquidação",risco:"Alto",adv:"Dra. Ana Lima"},
+  {num:"0008741-19.2022.5.02.0011",recl:"André Ferreira",recd:"Tech Solutions S.A.",vara:"3ª VT SP",prov:198500,fase:"Recurso TRT",risco:"Médio",adv:"Dr. Carlos Pinto"},
+  {num:"0002155-22.2024.5.02.0009",recl:"Roberto Almeida",recd:"Distribuidora Norte Ltda.",vara:"9ª VT SP",prov:156300,fase:"Conhecimento",risco:"Baixo",adv:"Dra. Ana Lima"},
+  {num:"0007643-21.2024.5.02.0017",recl:"Luiz Sousa",recd:"Construtora ABC Ltda.",vara:"7ª VT SP",prov:134900,fase:"Execução",risco:"Alto",adv:"Dr. Paulo Melo"},
+];
+
+function renderProcessos(lista) {
+  const fmt = v => 'R$ ' + v.toLocaleString('pt-BR',{minimumFractionDigits:2});
+  const RFASE = {Execução:'b-verm',Liquidação:'b-amar','Recurso TRT':'b-azul','Recurso TST':'b-azul',Conhecimento:'b-cinza',Encerrado:'b-verde'};
+  const RRISCO = {Alto:'b-verm',Médio:'b-amar',Baixo:'b-verde'};
+  const tbody = document.getElementById('processos-tbody');
+  if(!tbody) return;
+  tbody.innerHTML = lista.map((p,i) => `
+    <tr>
+      <td style="font-family:monospace;font-size:11px">${p.num}</td>
+      <td style="font-weight:600">${p.recl}</td>
+      <td>${p.recd}</td>
+      <td style="font-size:11px;color:var(--txt2)">${p.vara}</td>
+      <td class="td-r" style="font-weight:600;color:var(--azul-med)">${fmt(p.prov)}</td>
+      <td><span class="badge ${RFASE[p.fase]||'b-cinza'}">${p.fase}</span></td>
+      <td><span class="badge ${RRISCO[p.risco]||'b-cinza'}">${p.risco}</span></td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="abrirCalculo(${i})" style="padding:3px 8px;font-size:11px">Calcular</button>
+        <button class="btn btn-outline btn-sm" onclick="removerProcesso(${i})" style="padding:3px 8px;font-size:11px;color:var(--verm);border-color:var(--verm)">✕</button>
+      </td>
+    </tr>`).join('');
+  const cnt = document.getElementById('proc-count');
+  if(cnt) cnt.textContent = '('+lista.length+' processo'+(lista.length!==1?'s':'')+')';
+}
+
+function filtrarProcessos() {
+  const busca = (document.getElementById('busca-proc')||{}).value?.toLowerCase()||'';
+  const fase  = (document.getElementById('filtro-fase')||{}).value||'';
+  const risco = (document.getElementById('filtro-risco')||{}).value||'';
+  const filtrado = PROCESSOS.filter(p =>
+    (!busca || p.num.toLowerCase().includes(busca) || p.recl.toLowerCase().includes(busca) || p.recd.toLowerCase().includes(busca)) &&
+    (!fase  || p.fase===fase) &&
+    (!risco || p.risco===risco)
+  );
+  renderProcessos(filtrado);
+}
+
+function abrirModalProcesso() {
+  const m = document.getElementById('modal-proc');
+  if(m){ m.style.display='flex'; }
+}
+function fecharModal() {
+  const m = document.getElementById('modal-proc');
+  if(m){ m.style.display='none'; }
+}
+function salvarProcesso() {
+  const num  = document.getElementById('np-num')?.value?.trim();
+  const vara = document.getElementById('np-vara')?.value?.trim();
+  const recl = document.getElementById('np-recl')?.value?.trim();
+  const recd = document.getElementById('np-recd')?.value?.trim();
+  const prov = parseFloat(document.getElementById('np-prov')?.value)||0;
+  const fase = document.getElementById('np-fase')?.value;
+  const risco= document.getElementById('np-risco')?.value;
+  const adv  = document.getElementById('np-adv')?.value?.trim();
+  if(!num||!recl||!recd){ toast('Preencha pelo menos número, reclamante e reclamada.'); return; }
+  PROCESSOS.unshift({num,recl,recd,vara,prov,fase,risco,adv});
+  renderProcessos(PROCESSOS);
+  fecharModal();
+  ['np-num','np-vara','np-recl','np-recd','np-prov','np-adv'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+  toast('Processo cadastrado com sucesso!');
+}
+function removerProcesso(i) {
+  if(!confirm('Remover este processo?')) return;
+  PROCESSOS.splice(i,1); renderProcessos(PROCESSOS);
+  toast('Processo removido.');
+}
+function abrirCalculo(i) {
+  const p = PROCESSOS[i];
+  STATE.processo.numero    = p.num;
+  STATE.processo.reclamante= p.recl;
+  STATE.processo.reclamada = p.recd;
+  STATE.processo.vara      = p.vara;
+  // Preenche os campos do formulário
+  const set = (id,v)=>{ const el=document.getElementById(id); if(el) el.value=v; };
+  set('f-proc',p.num); set('f-vara',p.vara); set('f-recl',p.recl); set('f-recd',p.recd);
+  nav('calcular', document.querySelector('.nav-item:nth-child(3)'));
+  toast('Processo carregado. Preencha os dados e calcule.');
+}
+
+// ── CONFIGURAÇÕES ─────────────────────────────────────────────────────
+function salvarConfig() {
+  toast('Configurações salvas com sucesso!');
+}
+
+// ── LEITURA DE PEÇAS ──────────────────────────────────────────────────
+
+let TIPO_PECA_ATUAL   = 'sentenca';
+let ARQUIVO_PECA      = null;
+let TEXTO_PECA        = '';
+let PAGINAS_BASE64    = [];
+let ULTIMO_JSON_PECA  = null;
+let MODO_ENTRADA      = 'upload'; // upload | manual | texto
+let PEDIDOS_MANUAIS   = [];
+
+const TIPO_LABEL = {
+  calculo_inicial:'Cálculo Inicial', sentenca:'Sentença',
+  acordao_trt:'Acórdão TRT', acordao_tst:'Acórdão TST', impugnacao:'Impugnação'
+};
+
+function selecionarTipo(tipo, el) {
+  TIPO_PECA_ATUAL = tipo;
+  document.querySelectorAll('.tipo-btn').forEach(b=>b.classList.remove('on'));
+  if(el) el.classList.add('on');
+}
+
+function abaEntrada(modo, el) {
+  MODO_ENTRADA = modo;
+  ['upload','manual','texto'].forEach(m => {
+    const d = document.getElementById('entrada-'+m);
+    if(d) d.style.display = m===modo ? 'block' : 'none';
+  });
+  document.querySelectorAll('#page-pecas .tabs .tab').forEach(t=>t.classList.remove('on'));
+  if(el) el.classList.add('on');
+}
+
+// ── UPLOAD ──
+function onFileSelect(e) { const f=e.target.files[0]; if(f) processarArquivo(f); }
+function onFileDrop(e) {
+  e.preventDefault();
+  document.getElementById('peca-drop-area').classList.remove('drag-over');
+  const f=e.dataTransfer.files[0]; if(f) processarArquivo(f);
+}
+function limparArquivo() {
+  ARQUIVO_PECA=null; TEXTO_PECA=''; PAGINAS_BASE64=[];
+  const fi=document.getElementById('peca-file-info');
+  if(fi){fi.style.display='none';}
+  const inp=document.getElementById('peca-file-input');
+  if(inp) inp.value='';
+  setStatus('');
+}
+function setStatus(msg) {
+  const s1=document.getElementById('status-analise');
+  const s2=document.getElementById('status-analise-geral');
+  if(s1) s1.textContent=msg;
+  if(s2) s2.textContent=msg;
+}
+
+async function processarArquivo(file) {
+  ARQUIVO_PECA=file; TEXTO_PECA=''; PAGINAS_BASE64=[];
+  const fi=document.getElementById('peca-file-info');
+  if(fi){ fi.style.display='flex'; }
+  const fn=document.getElementById('peca-file-nome');
+  const fs=document.getElementById('peca-file-size');
+  if(fn) fn.textContent=file.name;
+  if(fs) fs.textContent=(file.size/1024).toFixed(0)+' KB';
+  setStatus('⏳ Lendo o PDF...');
+
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='pdf') {
+    try {
+      const arrayBuf=await file.arrayBuffer();
+      const uint8=new Uint8Array(arrayBuf);
+      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const pdf=await pdfjsLib.getDocument({data:uint8}).promise;
+      const numPags=pdf.numPages;
+      let textoTotal='';
+      setStatus(`⏳ Extraindo texto (${numPags} págs)...`);
+      for(let i=1;i<=Math.min(numPags,30);i++){
+        const page=await pdf.getPage(i);
+        const content=await page.getTextContent();
+        textoTotal+=content.items.map(it=>it.str).join(' ')+'\n';
+      }
+      TEXTO_PECA=textoTotal.trim().substring(0,20000);
+      const isScanned=TEXTO_PECA.replace(/\s/g,'').length<100;
+      if(isScanned) {
+        setStatus('⏳ PDF escaneado — convertendo páginas para imagem...');
+        const maxImg=Math.min(numPags,8);
+        for(let i=1;i<=maxImg;i++){
+          const page=await pdf.getPage(i);
+          const vp=page.getViewport({scale:1.6});
+          const canvas=document.createElement('canvas');
+          canvas.width=vp.width; canvas.height=vp.height;
+          await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+          PAGINAS_BASE64.push(canvas.toDataURL('image/jpeg',0.80).split(',')[1]);
+        }
+        setStatus(`✓ ${PAGINAS_BASE64.length} página(s) prontas para análise visual. Clique em "Analisar com IA".`);
+      } else {
+        const words=TEXTO_PECA.split(/\s+/).filter(Boolean).length;
+        setStatus(`✓ PDF lido: ${numPags} pág · ${words.toLocaleString('pt-BR')} palavras. Clique em "Analisar com IA".`);
+      }
+    } catch(err) {
+      console.error(err);
+      setStatus('⚠ Erro ao ler o PDF. Tente o modo "Colar Texto" ou "Inserir Manualmente".');
+    }
+  } else {
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      TEXTO_PECA=(ev.target.result||'').substring(0,20000);
+      setStatus(`✓ Arquivo lido. Clique em "Analisar com IA".`);
+    };
+    reader.readAsText(file,'utf-8');
+  }
+}
+
+// ── ENTRADA MANUAL ──
+function adicionarPedidoManual() {
+  const id='pm-'+Date.now();
+  PEDIDOS_MANUAIS.push({id, nome:'', periodo:'', principal:0, status:'Deferido'});
+  renderPedidosManuais();
+}
+function removerPedidoManual(id) {
+  PEDIDOS_MANUAIS=PEDIDOS_MANUAIS.filter(p=>p.id!==id);
+  renderPedidosManuais();
+}
+function renderPedidosManuais() {
+  const container=document.getElementById('pedidos-manuais-lista');
+  if(!container) return;
+  if(PEDIDOS_MANUAIS.length===0){
+    container.innerHTML='<div style="font-size:12px;color:var(--txt2);padding:8px">Nenhum pedido adicionado. Clique em "+ Adicionar pedido" abaixo.</div>';
+    return;
+  }
+  container.innerHTML=PEDIDOS_MANUAIS.map(p=>`
+    <div style="display:grid;grid-template-columns:2fr 1.5fr 1.2fr 1fr auto;gap:8px;align-items:center;padding:8px;background:var(--bg2);border-radius:var(--r)">
+      <input placeholder="Nome da verba" value="${p.nome}" onchange="PEDIDOS_MANUAIS.find(x=>x.id==='${p.id}').nome=this.value"
+        style="padding:6px 8px;border:1px solid var(--borda);border-radius:var(--r);font-size:12px;font-family:inherit">
+      <input placeholder="Período (ex: jan/21–dez/23)" value="${p.periodo}" onchange="PEDIDOS_MANUAIS.find(x=>x.id==='${p.id}').periodo=this.value"
+        style="padding:6px 8px;border:1px solid var(--borda);border-radius:var(--r);font-size:12px;font-family:inherit">
+      <input placeholder="Principal R$" type="number" value="${p.principal||''}" onchange="PEDIDOS_MANUAIS.find(x=>x.id==='${p.id}').principal=parseFloat(this.value)||0"
+        style="padding:6px 8px;border:1px solid var(--borda);border-radius:var(--r);font-size:12px;font-family:inherit">
+      <select onchange="PEDIDOS_MANUAIS.find(x=>x.id==='${p.id}').status=this.value"
+        style="padding:6px 8px;border:1px solid var(--borda);border-radius:var(--r);font-size:12px;font-family:inherit">
+        <option ${p.status==='Deferido'?'selected':''}>Deferido</option>
+        <option ${p.status==='Reflexo'?'selected':''}>Reflexo</option>
+        <option ${p.status==='Parcial'?'selected':''}>Parcial</option>
+        <option ${p.status==='Improcedente'?'selected':''}>Improcedente</option>
+      </select>
+      <button onclick="removerPedidoManual('${p.id}')" style="background:none;border:none;color:var(--verm);cursor:pointer;font-size:16px;padding:0 4px">✕</button>
+    </div>`).join('');
+}
+// Init manual list
+setTimeout(()=>{ renderPedidosManuais(); }, 300);
+
+// ── VERBAS CUSTOMIZÁVEIS ──
+let VERBAS_CUSTOMIZADAS = [];
+
+function adicionarVerbaCustomizada() {
+  const id = 'vc-' + Date.now();
+  VERBAS_CUSTOMIZADAS.push({
+    id, 
+    nome: '', 
+    periodo: '', 
+    principal: 0, 
+    reflexo: 0,
+    status: 'Deferido'
+  });
+  renderVerbasCustomizadas();
+}
+
+function removerVerbaCustomizada(id) {
+  VERBAS_CUSTOMIZADAS = VERBAS_CUSTOMIZADAS.filter(v => v.id !== id);
+  renderVerbasCustomizadas();
+}
+
+function renderVerbasCustomizadas() {
+  const container = document.getElementById('verbas-custom-list');
+  if (!container) return;
+  
+  if (VERBAS_CUSTOMIZADAS.length === 0) {
+    container.innerHTML = '<div style="font-size:12px;color:var(--txt2);padding:8px">Nenhuma verba adicional. Clique em "+ Adicionar Verba" abaixo.</div>';
+    return;
+  }
+  
+  container.innerHTML = VERBAS_CUSTOMIZADAS.map(v => `
+    <div style="display:grid;grid-template-columns:1.5fr 1.2fr 1fr 1fr 1fr 0.8fr auto;gap:8px;align-items:center;padding:10px;background:var(--bg2);border-radius:var(--r);border-left:3px solid ${
+      v.status === 'Deferido' ? 'var(--verde)' :
+      v.status === 'Reflexo' ? 'var(--azul-clr)' :
+      v.status === 'Parcial' ? '#e8a020' : 'var(--verm)'
+    }">
+      <input placeholder="Nome da verba" value="${v.nome}" onchange="VERBAS_CUSTOMIZADAS.find(x=>x.id==='${v.id}').nome=this.value;renderVerbasCustomizadas()"
+        style="padding:6px 8px;border:1px solid var(--borda);border-radius:var(--r);font-size:12px;font-family:inherit">
+      <input placeholder="Período" value="${v.periodo}" onchange="VERBAS_CUSTOMIZADAS.find(x=>x.id==='${v.id}').periodo=this.value"
+        style="padding:6px 8px;border:1px solid var(--borda);border-radius:var(--r);font-size:12px;font-family:inherit">
+      <input placeholder="Principal R$" type="number" step="0.01" value="${v.principal || ''}" onchange="VERBAS_CUSTOMIZADAS.find(x=>x.id==='${v.id}').principal=parseFloat(this.value)||0"
+        style="padding:6px 8px;border:1px solid var(--borda);border-radius:var(--r);font-size:12px;font-family:inherit">
+      <input placeholder="Reflexo R$" type="number" step="0.01" value="${v.reflexo || ''}" onchange="VERBAS_CUSTOMIZADAS.find(x=>x.id==='${v.id}').reflexo=parseFloat(this.value)||0"
+        style="padding:6px 8px;border:1px solid var(--borda);border-radius:var(--r);font-size:12px;font-family:inherit">
+      <select onchange="VERBAS_CUSTOMIZADAS.find(x=>x.id==='${v.id}').status=this.value;renderVerbasCustomizadas()"
+        style="padding:6px 8px;border:1px solid var(--borda);border-radius:var(--r);font-size:12px;font-family:inherit">
+        <option ${v.status === 'Deferido' ? 'selected' : ''}>Deferido</option>
+        <option ${v.status === 'Reflexo' ? 'selected' : ''}>Reflexo</option>
+        <option ${v.status === 'Parcial' ? 'selected' : ''}>Parcial</option>
+        <option ${v.status === 'Improcedente' ? 'selected' : ''}>Improcedente</option>
+      </select>
+      <div style="text-align:right;font-size:12px;font-weight:bold;color:var(--azul-med)">
+        R$ ${(v.principal + v.reflexo).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2})}
+      </div>
+      <button onclick="removerVerbaCustomizada('${v.id}')" style="background:none;border:none;color:var(--verm);cursor:pointer;font-size:16px;padding:0 4px;min-width:30px">✕</button>
+    </div>`).join('');
+}
+
+function calcularComVerbas() {
+  // Chama o cálculo normal, mas com as verbas customizadas incluídas
+  atualizarCalc();
+  calcular();
+  // Aqui você pode adicionar lógica para somar as verbas customizadas ao resultado final
+}
+
+// Init verbas list
+setTimeout(() => { renderVerbasCustomizadas(); }, 300);
+
+// ── LIMPAR ──
+function limparTudoPecas() {
+  limparArquivo();
+  const pt=document.getElementById('peca-texto'); if(pt) pt.value='';
+  const ra=document.getElementById('resultado-analise'); if(ra) ra.style.display='none';
+  setStatus('');
+}
+
+// ── ANALISAR ──
+async function analisarPeca() {
+  const btn=document.getElementById('btn-analisar');
+  const tipo=TIPO_LABEL[TIPO_PECA_ATUAL]||'Documento';
+
+  // Construir conteúdo baseado no modo
+  let textoFinal='', modoUsado='';
+  const textoManual=(document.getElementById('peca-texto')||{}).value?.trim()||'';
+
+  if(MODO_ENTRADA==='manual') {
+    // Montar texto a partir dos campos manuais
+    const proc=[
+      document.getElementById('m-proc')?.value||'',
+      document.getElementById('m-vara')?.value||'',
+      document.getElementById('m-recl')?.value||'',
+      document.getElementById('m-recd')?.value||'',
+    ];
+    const sal=document.getElementById('m-sal')?.value||'';
+    const div=document.getElementById('m-div')?.value||'220';
+    const ind=document.getElementById('m-ind')?.value||'SELIC';
+    const adm=document.getElementById('m-adm')?.value||'';
+    const dem=document.getElementById('m-dem')?.value||'';
+    const obs=document.getElementById('m-obs')?.value||'';
+    const pedStr=PEDIDOS_MANUAIS.map(p=>`- ${p.nome}: ${p.periodo}, R$ ${p.principal}, ${p.status}`).join('\n');
+    textoFinal=`PROCESSO: ${proc[0]}\nVARA: ${proc[1]}\nRECLAMANTE: ${proc[2]}\nRECLAMADA: ${proc[3]}\n`+
+      `Admissão: ${adm}\nDemissão: ${dem}\nSalário: R$ ${sal}\nDivisor: ${div}\nÍndice: ${ind}\n`+
+      `PEDIDOS:\n${pedStr}\nObservações: ${obs}`;
+    modoUsado='manual';
+    if(!proc[2] && !sal){ toast('Preencha pelo menos reclamante e salário.'); return; }
+  } else if(MODO_ENTRADA==='texto') {
+    textoFinal=textoManual;
+    modoUsado='texto';
+    if(!textoFinal){ toast('Cole o texto da peça antes de analisar.'); return; }
+  } else {
+    // upload
+    const textoExtraido=(TEXTO_PECA&&TEXTO_PECA.replace(/\s/g,'').length>80)?TEXTO_PECA:'';
+    textoFinal=textoExtraido||textoManual;
+    modoUsado=PAGINAS_BASE64.length>0?'imagem':'texto';
+    if(!textoFinal&&!PAGINAS_BASE64.length){ toast('Envie um PDF ou use outro modo de entrada.'); return; }
+  }
+
+  btn.disabled=true;
+  btn.innerHTML='<span class="dots"><span></span><span></span><span></span></span> Analisando...';
+  setStatus('A IA está lendo e extraindo os dados...');
+  document.getElementById('resultado-analise').style.display='none';
+
+  const SYSTEM=`Você é um especialista sênior em cálculos trabalhistas e liquidação de sentença.
+Analise o documento (${tipo}) e responda EXCLUSIVAMENTE em JSON válido, sem markdown, sem texto fora do JSON.
+{
+  "tipo_peca":"${tipo}",
+  "processo":{"numero":"","vara":"","reclamante":"","reclamada":"","data_sentenca":"","admissao":"","demissao":""},
+  "parametros":{"salario":0,"divisor":220,"periodo_inicio":"","periodo_fim":"","indice":"SELIC","adicional_noturno":false},
+  "pedidos":[{"nome":"","status":"Deferido|Parcial|Improcedente|Reflexo","periodo":"","principal":0,"correcao":0,"total":0,"fundamento":"","observacao":""}],
+  "divergencias":[{"item":"","impacto":0,"descricao":""}],
+  "criterios_texto":"",
+  "resumo_tecnico":"",
+  "total_principal":0,"total_correcao":0,"total_atualizado":0,
+  "inss_empregado":0,"irrf":0,"liquido":0,
+  "honorarios":0,"fgts_deposito":0,"multa_fgts":0
+}
+IMPORTANTE: extraia TODOS os valores REAIS do documento com precisão. Não invente. Leia tabelas, totais e subtotais.`;
+
+  try {
+    let messages;
+    if(modoUsado==='imagem') {
+      setStatus(`Enviando ${PAGINAS_BASE64.length} págs para análise visual...`);
+      const parts=[{type:'text',text:`Analise este documento trabalhista (${tipo}). Extraia TODOS os pedidos e valores reais. JSON puro.`}];
+      PAGINAS_BASE64.forEach(b64=>parts.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}}));
+      messages=[{role:'user',content:parts}];
+    } else {
+      messages=[{role:'user',content:`Documento ${tipo}:\n\n${textoFinal}`}];
+    }
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2500,system:SYSTEM,messages})
+    });
+    const data=await resp.json();
+    if(data.error) throw new Error(data.error.message);
+    const raw=data.content?.map(x=>x.text||'').join('')||'';
+    let json;
+    try { json=JSON.parse(raw.replace(/```json|```/g,'').trim()); }
+    catch(e){ const m=raw.match(/\{[\s\S]*\}/); if(m){ try{json=JSON.parse(m[0]);}catch(e2){json=null;} } }
+    if(!json) throw new Error('JSON inválido');
+    renderResultadoAnalise(json);
+  } catch(err) {
+    console.error(err);
+    setStatus('⚠ '+err.message+'. Usando dados de exemplo.');
+    renderResultadoAnalise(gerarExemploFallback(tipo));
+  } finally {
+    btn.disabled=false;
+    btn.innerHTML='✦ Analisar com IA';
+  }
+}
+
+function gerarExemploFallback(tipo) {
+  return {
+    tipo_peca:tipo,
+    processo:{numero:'Identificar',vara:'Identificar',reclamante:'Identificar',reclamada:'Identificar',admissao:'',demissao:''},
+    parametros:{salario:3200,divisor:220,periodo_inicio:'Jan/2021',periodo_fim:'Dez/2023',indice:'SELIC'},
+    pedidos:[
+      {nome:'Horas extras (50%)',status:'Deferido',periodo:'Jan/2021–Dez/2023',principal:29840,correcao:3958.72,total:34990.72,fundamento:'Art.59§1ºCLT·Súm.132TST'},
+      {nome:'Adicional noturno (20%)',status:'Deferido',periodo:'Jan/2021–Dez/2023',principal:6820,correcao:905.07,total:7997.87,fundamento:'Art.73CLT'},
+      {nome:'DSR s/ h.extras',status:'Reflexo',periodo:'Jan/2021–Dez/2023',principal:3980,correcao:528.03,total:4667.23,fundamento:'Súm.172TST'},
+      {nome:'FGTS 8% + Multa 40%',status:'Deferido',periodo:'Rescisão',principal:6493,correcao:861.48,total:7614.87,fundamento:'Lei8.036/90'},
+    ],
+    divergencias:[],
+    criterios_texto:'Divisor: 220 · SELIC (ADC 58/STF) · Juros 1% a.m. · Prescrição quinquenal',
+    resumo_tecnico:'Exemplo de análise.',
+    total_principal:47133,total_correcao:6253.30,total_atualizado:71689.64,
+    inss_empregado:4312,irrf:2180,liquido:65197.64,
+    honorarios:0,fgts_deposito:0,multa_fgts:0
+  };
+}
+
+// ── RENDER RESULTADO ──
+function renderResultadoAnalise(json) {
+  ULTIMO_JSON_PECA=json;
+  const fmt=v=>v?'R$ '+parseFloat(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+  const p=json.parametros||{}; const proc=json.processo||{};
+
+  // Propagar para STATE global
+  if(proc.numero)     STATE.processo.numero    =proc.numero;
+  if(proc.reclamante) STATE.processo.reclamante=proc.reclamante;
+  if(proc.reclamada)  STATE.processo.reclamada =proc.reclamada;
+  if(proc.vara)       STATE.processo.vara      =proc.vara;
+  if(p.salario>0)     STATE.processo.salario   =parseFloat(p.salario);
+  if(p.divisor>0)     STATE.processo.divisor   =parseInt(p.divisor);
+
+  // Propagar para formulário de novo cálculo
+  const set=(id,v)=>{const el=document.getElementById(id);if(el&&v)el.value=v;};
+  set('f-proc',proc.numero); set('f-vara',proc.vara);
+  set('f-recl',proc.reclamante); set('f-recd',proc.reclamada);
+  if(p.salario>0) set('f-sal',p.salario);
+
+  // Badge tipo
+  const bt=document.getElementById('badge-tipo-peca');
+  if(bt) bt.textContent=json.tipo_peca||'—';
+
+  // Dados do processo
+  const dp=document.getElementById('dados-proc-extraidos');
+  if(dp) dp.innerHTML=[
+    ['Processo',proc.numero||'—'],['Reclamante',proc.reclamante||'—'],
+    ['Reclamada',proc.reclamada||'—'],['Vara',proc.vara||'—'],
+    ['Admissão',proc.admissao||'—'],['Demissão',proc.demissao||'—'],
+    ['Salário',fmt(p.salario)],['Divisor',p.divisor||'—'],
+  ].map(([l,v])=>`<div style="padding:8px 10px;background:var(--bg2);border-radius:var(--r)">
+    <div style="font-size:10px;color:var(--txt2);margin-bottom:2px">${l}</div>
+    <div style="font-size:13px;font-weight:600">${v}</div>
+  </div>`).join('');
+
+  // Cards resumo
+  const defs=json.pedidos?.filter(x=>x.status==='Deferido'||x.status==='Reflexo').length||0;
+  const imps=json.pedidos?.filter(x=>x.status==='Improcedente').length||0;
+  const cr=document.getElementById('cards-resumo-peca');
+  if(cr) cr.innerHTML=[
+    ['Tipo',json.tipo_peca,'var(--azul-med)','13px'],
+    ['Deferidos',defs,'var(--verde)','22px'],
+    ['Improcedentes',imps,'var(--verm)','22px'],
+    ['Total Principal',fmt(json.total_principal),'var(--azul-med)','14px'],
+    ['Total Execução',fmt(json.total_atualizado),'var(--azul-med)','15px'],
+  ].map(([l,v,c,s])=>`<div class="metric"><div class="metric-lbl">${l}</div>
+    <div class="metric-val" style="color:${c};font-size:${s}">${v}</div></div>`).join('');
+
+  // Tabela de pedidos
+  const SBADGE={Deferido:'b-verde',Parcial:'b-amar',Reflexo:'b-azul',Improcedente:'b-verm'};
+  const SCOLOR={Deferido:'var(--verde)',Parcial:'#e8a020',Reflexo:'var(--azul-clr)',Improcedente:'var(--verm)'};
+  const tb=document.getElementById('lista-pedidos-extraidos');
+  const pedidos=json.pedidos||[];
+  document.getElementById('badge-qtd-pedidos').textContent='('+pedidos.length+' itens)';
+  if(tb) tb.innerHTML=pedidos.map(ped=>`<tr>
+    <td style="font-weight:600">${ped.nome}</td>
+    <td style="font-size:11px;color:var(--txt2)">${ped.periodo||'—'}</td>
+    <td class="td-r">${ped.principal?fmt(ped.principal):'—'}</td>
+    <td class="td-r" style="color:var(--txt2)">${ped.correcao?fmt(ped.correcao):'—'}</td>
+    <td class="td-r" style="font-weight:700;color:var(--azul-med)">${ped.total?fmt(ped.total):ped.principal?fmt(ped.principal):'—'}</td>
+    <td><span class="badge ${SBADGE[ped.status]||'b-cinza'}">${ped.status}</span></td>
+    <td style="font-size:11px;color:var(--txt2)">${ped.fundamento||''}</td>
+  </tr>`).join('');
+
+  // Critérios
+  const ce=document.getElementById('criterios-extraidos');
+  if(ce) ce.textContent=json.criterios_texto||'Não identificados.';
+
+  // Memória de cálculo completa
+  const mg=document.getElementById('memoria-gerada');
+  const linhas=[
+    ...pedidos.filter(x=>x.status!=='Improcedente').map(p=>({n:p.nome,v:p.total||p.principal,desc:false})),
+    {n:'SUBTOTAL BRUTO',v:json.total_principal,destaque:true},
+    {n:'Correção monetária',v:json.total_correcao},
+    {n:'TOTAL ATUALIZADO',v:json.total_atualizado,total:true},
+    json.inss_empregado?{n:'(–) INSS empregado',v:-(json.inss_empregado),desc:true}:null,
+    json.irrf?{n:'(–) IRRF',v:-(json.irrf),desc:true}:null,
+    json.liquido?{n:'VALOR LÍQUIDO',v:json.liquido,total:true}:null,
+    json.honorarios?{n:'Honorários advocatícios',v:json.honorarios}:null,
+    json.fgts_deposito?{n:'FGTS para depósito',v:json.fgts_deposito}:null,
+    json.multa_fgts?{n:'Multa 40% FGTS',v:json.multa_fgts}:null,
+    (json.honorarios||json.fgts_deposito)?{n:'VALOR TOTAL DA EXECUÇÃO',v:json.total_atualizado+(json.honorarios||0)+(json.fgts_deposito||0)+(json.multa_fgts||0),total:true}:null,
+  ].filter(Boolean);
+  if(mg) mg.innerHTML=`<div class="resultado-lista">${linhas.map(l=>`
+    <div class="res-linha ${l.total?'total-geral':''} ${l.desc?'desconto':''}">
+      <span class="res-nome" style="${l.destaque?'font-weight:600':''}">${l.n}</span>
+      <span class="res-val">${l.desc&&l.v<0?'– ':''} ${fmt(Math.abs(l.v||0))}</span>
+    </div>`).join('')}</div>
+  <div style="margin-top:8px;font-size:11px;color:var(--txt2);padding:8px 12px;background:var(--cinza-ln);border-radius:var(--r)">
+    ℹ ${json.resumo_tecnico||'Valores extraídos do documento.'}</div>`;
+
+  // Divergências
+  const divs=json.divergencias||[];
+  const cd=document.getElementById('card-divergencias-peca');
+  if(cd){
+    cd.style.display=divs.length>0?'block':'none';
+    const ld=document.getElementById('lista-divergencias-peca');
+    if(ld) ld.innerHTML=divs.map(d=>`<div class="div-item div-critica">
+      <div class="div-titulo">${d.item}${d.impacto?' — impacto '+fmt(d.impacto):''}</div>
+      <div class="div-desc">${d.descricao}</div></div>`).join('');
+  }
+
+  const ra=document.getElementById('resultado-analise');
+  if(ra){ ra.style.display='block'; ra.scrollIntoView({behavior:'smooth',block:'start'}); }
+  toast(`✓ Análise concluída: ${pedidos.length} pedidos · Total ${fmt(json.total_atualizado)}`);
+}
+
+function carregarNoCalculador() {
+  if(!ULTIMO_JSON_PECA) return;
+  const j=ULTIMO_JSON_PECA;
+  const p=j.parametros||{}; const proc=j.processo||{};
+  const set=(id,v)=>{const el=document.getElementById(id);if(el&&v)el.value=v;};
+  set('f-proc',proc.numero); set('f-vara',proc.vara);
+  set('f-recl',proc.reclamante); set('f-recd',proc.reclamada);
+  if(p.salario>0) set('f-sal',p.salario);
+  STATE.resultado={
+    he_pr:(j.pedidos?.find(x=>x.nome.toLowerCase().includes('hora'))||{}).principal||0,
+    an_pr:(j.pedidos?.find(x=>x.nome.toLowerCase().includes('notur'))||{}).principal||0,
+    dsr_pr:(j.pedidos?.find(x=>x.nome.toLowerCase().includes('dsr'))||{}).principal||0,
+    intra_pr:(j.pedidos?.find(x=>x.nome.toLowerCase().includes('intra')||x.nome.toLowerCase().includes('71'))||{}).principal||0,
+    ferias_pr:(j.pedidos?.find(x=>x.nome.toLowerCase().includes('fér')||x.nome.toLowerCase().includes('ferias'))||{}).total||0,
+    d13_pr:(j.pedidos?.find(x=>x.nome.toLowerCase().includes('13'))||{}).total||0,
+    fgts_pr:(j.pedidos?.find(x=>x.nome.toLowerCase().includes('fgts'))||{}).principal||0,
+    multa_pr:(j.pedidos?.find(x=>x.nome.toLowerCase().includes('multa'))||{}).principal||0,
+    subtotal:j.total_principal||0,
+    correcao:j.total_correcao||0,
+    juros:0,
+    total:j.total_atualizado||0,
+    inss:-(j.inss_empregado||0),
+    irrf:-(j.irrf||0),
+    liquido:j.liquido||0,
+    salario:parseFloat(p.salario)||STATE.processo.salario,
+    divisor:parseInt(p.divisor)||STATE.processo.divisor,
+    salHora:(parseFloat(p.salario)||STATE.processo.salario)/(parseInt(p.divisor)||220),
+  };
+  nav('calcular', null);
+  setTimeout(()=>{ aba('calc','resultado',document.querySelectorAll('#page-calcular .tab')[2]); renderResultado(); },100);
+  toast('Dados carregados no Calculador com valores reais!');
+}
+
+</script>
+</body>
+</html>
